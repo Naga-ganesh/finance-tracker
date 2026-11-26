@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f5e4d"><title>Finance PA · Bond Portfolio</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{color-scheme:dark;--bg:#0b1210;--panel:#131e1a;--tx:#e3ece8;--mut:#859e95;--ink:#58c9a6;--ink-light:#152b24;--on:#081712;--rule:#20332c;--bad:#f1948a;--ok:#52be80;--shadow:0 4px 14px rgba(0,0,0,.3)}
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -43,6 +44,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{font-weight:600;colo
 <section id="login" hidden>
   <div style="max-width:360px;margin:80px auto;text-align:center" class="kpi-box">
     <div class="big">Finance PA</div><p class="mut">Bond Portfolio Assistant</p>
+    <div id="gbtn" style="display:flex;justify-content:center;margin:12px 0"></div>
+    <p class="mut" style="margin:6px 0">or use passphrase</p>
     <input id="u" placeholder="Username" autocapitalize="none" style="width:100%">
     <input id="p" type="password" placeholder="Passphrase" style="width:100%" onkeydown="event.key=='Enter'&&login()">
     <p id="err" class="bad"></p><button onclick="login()" style="width:100%;margin-top:10px">Sign in</button>
@@ -67,6 +70,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{font-weight:600;colo
 <div id="sheet" hidden><div id="sh"></div></div><div id="toast" hidden></div>
 <script>
 const API='https://script.google.com/macros/s/AKfycbxnm9l9eMmKeXikaylc0Fjj4e1_ioYM1gLtUn4X23f7cuJUQyg16li64Ipr8AKUCgYc/exec';
+const CLIENT_ID='YOUR_CLIENT_ID.apps.googleusercontent.com'; // same value as CLIENT_ID in Code.gs
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f0=n=>'₹'+Math.round(n||0).toLocaleString('en-IN'),f2=n=>'₹'+(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const DAY=864e5,UTC=s=>{const[a,b,c]=s.split('-').map(Number);return Date.UTC(a,b-1,c)},ISO=t=>new Date(t).toISOString().slice(0,10),eom=(y,m)=>new Date(Date.UTC(y,m+1,0)).getUTCDate();
@@ -115,6 +119,16 @@ function setData(j){S.data={bonds:j.bonds,tx:j.tx};try{localStorage.setItem('fbd
 async function load(){try{setData(await api('data'))}catch(e){toast(e.message)}}
 async function login(){$('#err').textContent='';
   try{const j=await api('login',{username:$('#u').value,passphrase:$('#p').value});S.token=j.token;S.user=j.user;localStorage.setItem('fb',JSON.stringify({token:S.token,user:S.user}));setData(j)}catch(e){$('#err').textContent=e.message}}
+
+// ---- Google sign-in ----
+async function gLogin(resp){$('#err').textContent='';
+  try{const j=await api('google',{credential:resp.credential});S.token=j.token;S.user=j.user;localStorage.setItem('fb',JSON.stringify({token:S.token,user:S.user}));setData(j)}catch(e){$('#err').textContent=e.message}}
+function gInit(){
+  if(!window.google||!google.accounts)return setTimeout(gInit,300);
+  google.accounts.id.initialize({client_id:CLIENT_ID,callback:gLogin});
+  google.accounts.id.renderButton($('#gbtn'),{theme:'filled_black',size:'large',width:280});
+}
+
 function logout(){localStorage.removeItem('fb');localStorage.removeItem('fbd');S={tab:'over',net:false,sort:'inv_desc',chartType:'bar',q:'',targetGoal:S.targetGoal,roadmapMode:'monthly',currentScenario:'Default',lumpsums:{},scenarios:S.scenarios};draw()}
 const setQ=q=>{S.q=q;$('#q').value=q;draw()};
 const kf=t=>S.net?1-t/100:1;
@@ -255,5 +269,5 @@ async function saveSell(){const v=id=>$('#'+id).value.trim();$('#go').disabled=t
   try{setData(await api('addTx',{tx:{date:v('sd'),isin:v('ss'),type:'SELL',units:+v('su'),amount:+v('sa'),note:v('sn')}}));$('#sheet').hidden=true;toast('Sale recorded')}catch(e){toast(e.message);$('#go').disabled=false}}
 async function delTx(id){if(!confirm('Delete this transaction?'))return;try{setData(await api('delTx',{id}))}catch(e){toast(e.message)}}
 
-draw();if(S.token)load();
+draw();gInit();if(S.token)load();
 </script></body></html>
