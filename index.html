@@ -44,11 +44,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{font-weight:600;colo
 <section id="login" hidden>
   <div style="max-width:360px;margin:80px auto;text-align:center" class="kpi-box">
     <div class="big">Finance PA</div><p class="mut">Bond Portfolio Assistant</p>
-    <div id="gbtn" style="display:flex;justify-content:center;margin:12px 0"></div>
-    <p class="mut" style="margin:6px 0">or use passphrase</p>
-    <input id="u" placeholder="Username" autocapitalize="none" style="width:100%">
-    <input id="p" type="password" placeholder="Passphrase" style="width:100%" onkeydown="event.key=='Enter'&&login()">
-    <p id="err" class="bad"></p><button onclick="login()" style="width:100%;margin-top:10px">Sign in</button>
+    <div id="gbtn" style="display:flex;justify-content:center;margin:20px 0 8px"></div>
+    <p id="err" class="bad"></p>
   </div>
 </section>
 <section id="app" hidden>
@@ -70,7 +67,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{font-weight:600;colo
 <div id="sheet" hidden><div id="sh"></div></div><div id="toast" hidden></div>
 <script>
 const API='https://script.google.com/macros/s/AKfycbxnm9l9eMmKeXikaylc0Fjj4e1_ioYM1gLtUn4X23f7cuJUQyg16li64Ipr8AKUCgYc/exec';
-const CLIENT_ID='928475983741-gfgqdluppabivs27gujlcvuga68crlml.apps.googleusercontent.com'; // same value as CLIENT_ID in Code.gs
+const CLIENT_ID='928475983741-gfgqdluppabivs27gujlcvuga68crlml.apps.googleusercontent.com';
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f0=n=>'₹'+Math.round(n||0).toLocaleString('en-IN'),f2=n=>'₹'+(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const DAY=864e5,UTC=s=>{const[a,b,c]=s.split('-').map(Number);return Date.UTC(a,b-1,c)},ISO=t=>new Date(t).toISOString().slice(0,10),eom=(y,m)=>new Date(Date.UTC(y,m+1,0)).getUTCDate();
@@ -117,9 +114,6 @@ async function api(action,d={}){let j;
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2400)}
 function setData(j){S.data={bonds:j.bonds,tx:j.tx};try{localStorage.setItem('fbd',JSON.stringify(S.data))}catch(e){}draw()}
 async function load(){try{setData(await api('data'))}catch(e){toast(e.message)}}
-async function login(){$('#err').textContent='';
-  try{const j=await api('login',{username:$('#u').value,passphrase:$('#p').value});S.token=j.token;S.user=j.user;localStorage.setItem('fb',JSON.stringify({token:S.token,user:S.user}));setData(j)}catch(e){$('#err').textContent=e.message}}
-
 // ---- Google sign-in ----
 async function gLogin(resp){$('#err').textContent='';
   try{const j=await api('google',{credential:resp.credential});S.token=j.token;S.user=j.user;localStorage.setItem('fb',JSON.stringify({token:S.token,user:S.user}));setData(j)}catch(e){$('#err').textContent=e.message}}
