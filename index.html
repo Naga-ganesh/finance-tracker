@@ -81,7 +81,7 @@ const sec=b=>+b.secured===1;
 /*CALC_START*/
 // interest per period = units x face x coupon x days / 365, paid on each bond's payment day (31 = month end)
 function analyse(b,txs){
-  const T=txs.filter(t=>t.isin===b.isin).sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0);
+  const T=txs.filter(t=>t.isin===b.isin&&t.positionDate===b.dealDate).sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0);
   if(!T.length)return null;
   let u=0,cost=0,real=0;const steps=[],rl={};
   T.forEach(t=>{if(t.type==='BUY'){u+=t.units;cost+=t.amount}else{const avg=u?cost/u:0,g=t.amount-avg*t.units;rl[t.id]=g;real+=g;cost-=avg*t.units;u-=t.units}steps.push([UTC(t.date),u])});
@@ -176,17 +176,18 @@ function vOver(){
   act.map(a=>{const T=a.gross*K(a),e=a.rec*K(a),Y=a.ytmTotal*K(a),pct=T?Math.min(100,Math.round(e/T*100)):0,c=bondColor(a.b.name);
     return `<div class="card" style="border-top:4px solid ${c}"><div class="card-header"><div><b style="font-size:16px;color:${c}">${esc(a.b.name)}</b><div class="mut">${a.b.isin}</div></div><span class="badge ${sec(a.b)?'badge-sec':'badge-unsec'}">${sec(a.b)?'Secured':'Unsecured'}</span></div>
     <div style="margin:6px 0;display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:13px">
-    <div>Start: <b>${fd(a.start)}</b></div><div>Maturity: <b>${fd(a.mat)}</b></div>
+    <div>Deal date: <b>${fd(UTC(a.b.dealDate))}</b></div><div>Start: <b>${fd(a.start)}</b></div>
+    <div>Maturity: <b>${fd(a.mat)}</b></div>
     <div>Crossed: <b class="ok">${((TODAY-a.start)/DAY/365.25).toFixed(1)} yrs</b></div><div>Pending: <b class="bad">${((a.mat-TODAY)/DAY/365.25).toFixed(1)} yrs</b></div>
     <div>Invested: <b>${f0(a.cost)}</b></div><div>Units: <b>${a.u}</b></div>
     <div>Coupon: <b class="ok">${a.b.coupon}%</b></div><div>YTM: <b>${a.b.ytm}%</b></div><div>Monthly: <b>${f0(a.perYear*K(a)/12)}</b></div></div>
     <div class="mut">Progress (${pct}% of coupon interest received)</div><div class="pbar"><i style="width:${pct}%;background:${c}"></i></div>
     <div class="row mut" style="font-size:12px;margin-top:6px"><span>Earned: ${f0(e)}</span><span>Total coupon: ${f0(T)}</span><span>Total at YTM: ${f0(Y)}</span></div>
-    <div class="row" style="margin-top:12px"><button class="ghost" onclick="editBondModal('${a.b.isin}')">Edit bond</button></div></div>`}).join('')+`</div>`;
+    <div class="row" style="margin-top:12px"><button class="ghost" onclick="editBondModal('${a.b.isin}','${a.b.dealDate}')">Edit bond</button></div></div>`}).join('')+`</div>`;
 }
 
-function editBondModal(isin){
-  const b=S.data.bonds.find(x=>x.isin===isin);if(!b)return;
+function editBondModal(isin,dealDate){
+  const b=S.data.bonds.find(x=>x.isin===isin&&x.dealDate===dealDate);if(!b)return;
   $('#sheet').hidden=false;
   $('#sh').innerHTML=`<h3>Edit bond: ${esc(b.name)} (${b.isin})</h3>
   <label class=mut>Bond name</label><input id="eb_name" value="${esc(b.name)}"><label class=mut>Face value (₹)</label><input id="eb_face" type="number" value="${b.face}">
@@ -194,9 +195,9 @@ function editBondModal(isin){
   <label class=mut>Maturity date</label><input id="eb_mat" type="date" value="${b.maturity}"><label class=mut>Payment day (31 = month end)</label><input id="eb_pay" type="number" value="${b.payday}">
   <label class=mut>TDS %</label><input id="eb_tds" type="number" value="${b.tds}"><label class=mut>Security type</label>
   <select id="eb_sec"><option value="1" ${sec(b)?'selected':''}>Secured</option><option value="0" ${!sec(b)?'selected':''}>Unsecured</option></select>
-  <div class="row" style="margin-top:16px"><button class="ghost" onclick="$('#sheet').hidden=true">Cancel</button><button onclick="saveBondEdit('${b.isin}')">Save changes</button></div>`}
-async function saveBondEdit(isin){
-  const v=id=>$('#'+id).value,bond={isin,name:v('eb_name').trim(),face:+v('eb_face'),coupon:+v('eb_coupon'),ytm:+v('eb_ytm'),maturity:v('eb_mat'),payday:+v('eb_pay'),tds:+v('eb_tds'),secured:+v('eb_sec')};
+  <div class="row" style="margin-top:16px"><button class="ghost" onclick="$('#sheet').hidden=true">Cancel</button><button onclick="saveBondEdit('${b.isin}','${b.dealDate}')">Save changes</button></div>`}
+async function saveBondEdit(isin,dealDate){
+  const v=id=>$('#'+id).value,bond={isin,dealDate,name:v('eb_name').trim(),face:+v('eb_face'),coupon:+v('eb_coupon'),ytm:+v('eb_ytm'),maturity:v('eb_mat'),payday:+v('eb_pay'),tds:+v('eb_tds'),secured:+v('eb_sec')};
   try{setData(await api('updateBond',{bond}));$('#sheet').hidden=true;toast('Bond updated')}catch(e){toast(e.message)}}
 
 function vInt(){
@@ -242,25 +243,25 @@ function switchScenario(name){S.currentScenario=name;if(name==='Default')S.lumps
 function vTx(){
   const rl={};S.B.A.forEach(a=>Object.assign(rl,a.rl));
   $('#view').innerHTML=`<div class="row" style="margin:12px 0;justify-content:flex-start"><button onclick="openBuy()">Add / buy bond</button><button class="ghost" onclick="openSell()">Sell bond</button></div>`+
-  [...S.data.tx].sort((a,b)=>a.date<b.date?1:-1).map(t=>{const b=S.data.bonds.find(x=>x.isin===t.isin)||{name:t.isin};
-    return `<div class="card" style="margin-bottom:8px"><div class="row"><b>${esc(b.name)}</b><span>${f0(t.amount)}</span></div><div class="row mut"><span>${fd(UTC(t.date))} · ${t.type} ${t.units} units${t.note?' · '+esc(t.note):''}</span><button class="ghost" onclick="delTx('${t.id}')">Delete</button></div>${t.type==='SELL'?`<div class="${(rl[t.id]||0)<0?'bad':'ok'}">Realized ${f0(rl[t.id]||0)}</div>`:''}</div>`}).join('');
+  [...S.data.tx].sort((a,b)=>a.date<b.date?1:-1).map(t=>{const b=S.data.bonds.find(x=>x.isin===t.isin&&x.dealDate===t.positionDate)||{name:t.isin};
+    return `<div class="card" style="margin-bottom:8px"><div class="row"><b>${esc(b.name)} · ${fd(UTC(t.positionDate))}</b><span>${f0(t.amount)}</span></div><div class="row mut"><span>${fd(UTC(t.date))} · ${t.type} ${t.units} units${t.note?' · '+esc(t.note):''}</span><button class="ghost" onclick="delTx('${t.id}')">Delete</button></div>${t.type==='SELL'?`<div class="${(rl[t.id]||0)<0?'bad':'ok'}">Realized ${f0(rl[t.id]||0)}</div>`:''}</div>`}).join('');
 }
 function openBuy(){$('#sheet').hidden=false;
-  $('#sh').innerHTML=`<h3>Add / buy bond</h3><select id=bs onchange="$('#nb').hidden=this.value!=='new'"><option value=new>New bond…</option>${S.data.bonds.map(b=>`<option value="${b.isin}">${esc(b.name)} (${b.isin})</option>`).join('')}</select>
+  $('#sh').innerHTML=`<h3>Add / buy bond</h3><select id=bs onchange="$('#nb').hidden=this.value!=='new'"><option value=new>New bond position…</option>${S.data.bonds.map(b=>`<option value="${b.isin}|${b.dealDate}">${esc(b.name)} (${b.isin}) · ${fd(UTC(b.dealDate))}</option>`).join('')}</select>
   <div id=nb><input id=ni placeholder="ISIN (12 characters)"><input id=nn placeholder="Bond name"><input id=nf type=number placeholder="Face value per unit"><input id=nc type=number step=any placeholder="Coupon %"><input id=ny type=number step=any placeholder="YTM %">
   <label class=mut>Maturity date</label><input id=nm type=date><input id=np type=number placeholder="Payment day (31 = month end)"><input id=nt type=number value=10 placeholder="TDS %"><select id=nsec><option value="1">Secured</option><option value="0">Unsecured</option></select></div>
-  <label class=mut>Deal date</label><input id=bd type=date value="${ISO(TODAY)}"><input id=bu type=number step=any placeholder="Units"><input id=ba type=number step=any placeholder="Total amount paid (₹)"><input id=bn placeholder="Note (optional)">
+  <label class=mut>Purchase date</label><input id=bd type=date value="${ISO(TODAY)}"><input id=bu type=number step=any placeholder="Units"><input id=ba type=number step=any placeholder="Total amount paid (₹)"><input id=bn placeholder="Note (optional)">
   <div class="row" style="margin-top:16px"><button class="ghost" onclick="$('#sheet').hidden=true">Cancel</button><button id=go onclick="saveBuy()">Save position</button></div>`}
-async function saveBuy(){const v=id=>$('#'+id).value.trim(),nw=v('bs')==='new',isn=nw?v('ni').toUpperCase():v('bs');
-  const bond=nw?{isin:isn,name:v('nn'),face:+v('nf'),coupon:+v('nc'),ytm:+v('ny'),maturity:v('nm'),payday:+v('np'),tds:+v('nt'),secured:+v('nsec')}:null;
-  $('#go').disabled=true;try{setData(await api('addTx',{bond,tx:{date:v('bd'),isin:isn,type:'BUY',units:+v('bu'),amount:+v('ba'),note:v('bn')}}));$('#sheet').hidden=true;toast('Saved')}catch(e){toast(e.message);$('#go').disabled=false}}
+async function saveBuy(){const v=id=>$('#'+id).value.trim(),nw=v('bs')==='new',selected=v('bs'),[isn,positionDate]=nw?[v('ni').toUpperCase(),v('bd')]:selected.split('|');
+  const bond=nw?{isin:isn,dealDate:positionDate,name:v('nn'),face:+v('nf'),coupon:+v('nc'),ytm:+v('ny'),maturity:v('nm'),payday:+v('np'),tds:+v('nt'),secured:+v('nsec')}:null;
+  $('#go').disabled=true;try{setData(await api('addTx',{bond,tx:{date:v('bd'),positionDate,isin:isn,type:'BUY',units:+v('bu'),amount:+v('ba'),note:v('bn')}}));$('#sheet').hidden=true;toast('Saved')}catch(e){toast(e.message);$('#go').disabled=false}}
 function openSell(){const H=S.B.A.filter(a=>a.u>0);$('#sheet').hidden=false;
-  $('#sh').innerHTML=`<h3>Sell bond</h3><select id=ss onchange=sg()>${H.map(a=>`<option value="${a.b.isin}">${esc(a.b.name)} (${a.b.isin}) · ${a.u} units</option>`).join('')}</select>
+  $('#sh').innerHTML=`<h3>Sell bond</h3><select id=ss onchange=sg()>${H.map(a=>`<option value="${a.b.isin}|${a.b.dealDate}">${esc(a.b.name)} (${a.b.isin}) · ${fd(UTC(a.b.dealDate))} · ${a.u} units</option>`).join('')}</select>
   <label class=mut>Sale date</label><input id=sd type=date value="${ISO(TODAY)}"><input id=su type=number step=any placeholder="Units sold" oninput=sg()><input id=sa type=number step=any placeholder="Total sale proceeds (₹)" oninput=sg()><input id=sn placeholder="Note (optional)">
   <div id=sgh class=mut style="min-height:20px"></div><div class="row" style="margin-top:16px"><button class="ghost" onclick="$('#sheet').hidden=true">Cancel</button><button id=go onclick="saveSell()">Record sale</button></div>`}
-function sg(){const a=S.B.A.find(x=>x.b.isin===$('#ss').value),u=+$('#su').value||0,p=+$('#sa').value||0;$('#sgh').textContent=a&&u?`Average cost ${f0(a.cost/a.u)} per unit. Realized ${f0(p-a.cost/a.u*u)}`:''}
-async function saveSell(){const v=id=>$('#'+id).value.trim();$('#go').disabled=true;
-  try{setData(await api('addTx',{tx:{date:v('sd'),isin:v('ss'),type:'SELL',units:+v('su'),amount:+v('sa'),note:v('sn')}}));$('#sheet').hidden=true;toast('Sale recorded')}catch(e){toast(e.message);$('#go').disabled=false}}
+function sg(){const [isin,dealDate]=$('#ss').value.split('|'),a=S.B.A.find(x=>x.b.isin===isin&&x.b.dealDate===dealDate),u=+$('#su').value||0,p=+$('#sa').value||0;$('#sgh').textContent=a&&u?`Average cost ${f0(a.cost/a.u)} per unit. Realized ${f0(p-a.cost/a.u*u)}`:''}
+async function saveSell(){const v=id=>$('#'+id).value.trim(),[isin,positionDate]=v('ss').split('|');$('#go').disabled=true;
+  try{setData(await api('addTx',{tx:{date:v('sd'),positionDate,isin,type:'SELL',units:+v('su'),amount:+v('sa'),note:v('sn')}}));$('#sheet').hidden=true;toast('Sale recorded')}catch(e){toast(e.message);$('#go').disabled=false}}
 async function delTx(id){if(!confirm('Delete this transaction?'))return;try{setData(await api('delTx',{id}))}catch(e){toast(e.message)}}
 
 draw();gInit();if(S.token)load();
