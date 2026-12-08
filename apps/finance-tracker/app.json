@@ -1,0 +1,13 @@
+{
+  "name": "Finance PA",
+  "icon": "📈",
+  "order": 1,
+  "auth": "gLogin",
+  "storageKeys": [
+    "fb",
+    "fbd"
+  ],
+  "hide": [
+    "[onclick^=logout]"
+  ]
+}

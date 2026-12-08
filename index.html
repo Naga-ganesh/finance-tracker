@@ -1,419 +1,204 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f5e4d"><title>Finance PA · Bond Portfolio</title>
+<meta name="theme-color" content="#0b1210"><title>Naga hub</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
-:root{color-scheme:dark;--bg:#0b1210;--panel:#131e1a;--tx:#e3ece8;--mut:#859e95;--ink:#58c9a6;--ink-light:#152b24;--on:#081712;--rule:#20332c;--bad:#f1948a;--ok:#52be80;--warn:#f4d03f;--shadow:0 4px 14px rgba(0,0,0,.3)}
+:root{color-scheme:dark;--bg:#0b1210;--panel:#131e1a;--tx:#e3ece8;--mut:#859e95;--ink:#58c9a6;--ink-light:#152b24;--on:#081712;--rule:#20332c;--bad:#f1948a}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-main{max-width:1400px;margin:0 auto;padding:20px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.mut{color:var(--mut);font-size:13px}.bad{color:var(--bad)}.ok{color:var(--ok)}.warn{color:var(--warn)}
-button{font:inherit;border:0;border-radius:8px;padding:10px 16px;background:var(--ink);color:var(--on);font-weight:600;cursor:pointer}
-button.ghost{background:none;color:var(--ink);padding:6px 12px;border:1px solid var(--rule)}button:disabled{opacity:.5}
-input,select{font:inherit;padding:10px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);color:var(--tx);margin:4px 0}
-.big{font:700 32px/1.1 Georgia,serif;color:var(--ink);margin:8px 0 4px}
-nav{display:flex;gap:6px;border-bottom:2px solid var(--rule);margin:16px 0 12px;overflow-x:auto}
-nav button{background:none;color:var(--mut);border-radius:0;padding:10px 16px;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap}
-nav button.on{color:var(--ink);border-color:var(--ink);font-weight:700}
-.seg{display:flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:var(--panel);padding:2px}
-.seg button{flex:1;background:transparent;color:var(--tx);border-radius:6px;padding:8px 14px;font-size:13px;font-weight:500}
-.seg button.on{background:var(--ink);color:var(--on);font-weight:700}
-.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-top:16px}
-.card{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
-.card-header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px}
-.badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;text-transform:uppercase}
-.badge-sec{background:#194d33;color:#7dcea0}.badge-unsec{background:#4a1b17;color:#f5b7b1}.badge-warn{background:#4d4219;color:#f4d03f}
-.kpi-container{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:16px 0}
-.kpi-box{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px;box-shadow:var(--shadow)}
-.kpi-box span{display:block;font-size:12px;color:var(--mut)}.kpi-box b{font-size:22px;color:var(--ink);font-family:Georgia,serif}
-.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--panel);padding:12px 16px;border-radius:10px;border:1px solid var(--rule);margin-bottom:16px}
-.toolbar input[type=search]{min-width:260px;flex:1}
-#sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99;overflow:auto;display:flex;justify-content:center;align-items:center}
-#sh{background:var(--bg);width:100%;max-width:620px;max-height:90vh;overflow-y:auto;padding:24px;border-radius:16px;border:1px solid var(--rule)}
-#sh input,#sh select{width:100%}
-#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--on);padding:10px 20px;border-radius:99px;z-index:100;font-weight:600}
-table{width:100%;border-collapse:collapse;font-size:14px}th{font-weight:600;color:var(--mut);text-align:right;padding:8px 4px;border-bottom:1px solid var(--rule)}td{padding:8px 4px;border-top:1px solid var(--rule);text-align:right}th:first-child,td:first-child{text-align:left}
-.pbar{height:8px;background:var(--rule);border-radius:4px;overflow:hidden;margin:6px 0}.pbar i{display:block;height:100%}
-.date-group{background:var(--panel);border:1px solid var(--rule);border-radius:10px;margin-bottom:12px;overflow:hidden}
-.date-header{background:var(--ink-light);padding:10px 16px;font-weight:700;color:var(--ink);display:flex;justify-content:space-between}
-.chart-container{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:20px;margin:16px 0;text-align:center}
-.chart-bar,.donut-slice{cursor:pointer}.chart-bar:hover,.donut-slice:hover{opacity:.85}
-.goal-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13px;margin:8px 0}
-.verdict{margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--ink-light);font-size:13px;font-weight:600}
-.sub{margin-top:16px;padding-top:12px;border-top:1px solid var(--rule)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
-.chip{font-size:12px;padding:3px 10px;border-radius:99px;border:1px solid var(--rule);color:var(--mut)}
-.chip.done{background:#194d33;border-color:#194d33;color:#7dcea0;text-decoration:line-through}
-.hist{padding:6px 0;border-top:1px solid var(--rule);font-size:13px}
-.done-line{text-decoration:line-through;color:var(--ok)}
-</style></head><body><main>
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+a{color:inherit;text-decoration:none}
+button{font:inherit;font-weight:600;border:1px solid var(--rule);border-radius:8px;padding:8px 14px;background:none;color:var(--ink);cursor:pointer}
+button:hover{background:var(--ink-light)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.mut{color:var(--mut);font-size:13px}.bad{color:var(--bad)}
+.brand{font:700 26px/1.1 Georgia,serif;color:var(--ink);margin:0}
+
+#login{min-height:100%;display:grid;place-items:center;padding:20px}
+#login .box{width:100%;max-width:360px;text-align:center;background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:28px 20px}
+
+#shell{display:flex;height:100%}
+#side{width:248px;flex:none;background:var(--panel);border-right:1px solid var(--rule);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#side .head{padding:18px 18px 10px}
+#apps{flex:1;overflow-y:auto;padding:6px 10px}
+#apps a{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:2px;border-radius:8px;color:var(--mut);border-left:3px solid transparent}
+#apps a:hover{background:var(--ink-light);color:var(--tx)}
+#apps a.on{background:var(--ink-light);color:var(--ink);border-left-color:var(--ink);font-weight:700}
+#apps .ic{width:22px;text-align:center}
+#me{border-top:1px solid var(--rule);padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px}
+#me img{width:30px;height:30px;border-radius:50%}
+#me .who{flex:1;min-width:0}
+#me .who b,#me .who span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+#main{flex:1;min-width:0;display:flex;flex-direction:column}
+#top{display:flex;align-items:center;gap:8px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));border-bottom:1px solid var(--rule)}
+#menu{display:none;padding:6px 12px;margin-right:4px}
+#frame{flex:1;width:100%;border:0;background:var(--bg)}
+#empty{flex:1;display:grid;place-items:center;text-align:center;padding:20px}
+#scrim{display:none}
+
+@media(max-width:760px){
+  #menu{display:block}
+  #side{position:fixed;inset:0 auto 0 0;z-index:20;transform:translateX(-100%);transition:transform .18s;box-shadow:0 0 30px rgba(0,0,0,.5)}
+  body.open #side{transform:none}
+  body.open #scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:15}
+}
+@media(prefers-reduced-motion:reduce){#side{transition:none}}
+</style></head><body>
+
 <section id="login" hidden>
-  <div style="max-width:360px;margin:80px auto;text-align:center" class="kpi-box">
-    <div class="big">Finance PA</div><p class="mut">Bond Portfolio Assistant</p>
+  <div class="box">
+    <h1 class="brand">Naga hub</h1>
+    <p class="mut">Sign in once to open all your apps.</p>
     <div id="gbtn" style="display:flex;justify-content:center;margin:20px 0 8px"></div>
     <p id="err" class="bad"></p>
   </div>
 </section>
-<section id="app" hidden>
-  <div class="row">
-    <div><b style="font-size:20px;color:var(--ink)">Finance PA · Bond Portfolio</b><span id="match-count" class="mut" style="margin-left:12px"></span></div>
-    <div class="row"><button class="ghost" onclick="setQ('')">Clear filter</button><button class="ghost" onclick="load()">Refresh</button><button class="ghost" onclick="logout()">Log out</button></div>
+
+<div id="shell" hidden>
+  <aside id="side">
+    <div class="head"><h1 class="brand">Naga hub</h1></div>
+    <nav id="apps" aria-label="Apps"></nav>
+    <div id="me">
+      <img id="pic" alt="" referrerpolicy="no-referrer" hidden>
+      <div class="who"><b id="nm"></b><span id="em" class="mut"></span></div>
+      <button onclick="signOut()">Sign out</button>
+    </div>
+  </aside>
+  <div id="scrim" onclick="document.body.classList.remove('open')"></div>
+  <div id="main">
+    <header id="top">
+      <button id="menu" onclick="document.body.classList.toggle('open')" aria-label="Open app list">Apps</button>
+      <span class="mut">Hub</span><span class="mut">/</span><b id="crumb"></b>
+    </header>
+    <div id="empty"><p id="emptyMsg" class="mut">Loading apps…</p></div>
+    <iframe id="frame" title="App" hidden></iframe>
   </div>
-  <nav id="tabs"></nav>
-  <div class="toolbar" id="tb">
-    <input type="search" id="q" placeholder="Search (e.g. maturity:2028, secured:yes, coupon>10, kosamattam)" oninput="S.q=this.value;draw()">
-    <select id="sort" onchange="S.sort=this.value;draw()">
-      <option value="inv_desc">Sort: Highest Invested</option><option value="inc_desc">Sort: Highest Monthly Income</option>
-      <option value="mat_asc">Sort: Earliest Maturity</option><option value="mat_desc">Sort: Latest Maturity</option><option value="sec_desc">Sort: Secured First</option>
-    </select>
-    <div id="segs" class="row" style="gap:12px"></div>
-  </div>
-  <div id="view"></div>
-</section></main>
-<div id="sheet" hidden><div id="sh"></div></div><div id="toast" hidden></div>
+</div>
+
 <script>
-const API='https://script.google.com/macros/s/AKfycbxnm9l9eMmKeXikaylc0Fjj4e1_ioYM1gLtUn4X23f7cuJUQyg16li64Ipr8AKUCgYc/exec';
+/* ---- settings ---- */
 const CLIENT_ID='928475983741-gfgqdluppabivs27gujlcvuga68crlml.apps.googleusercontent.com';
-const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const f0=n=>'₹'+Math.round(n||0).toLocaleString('en-IN'),f2=n=>'₹'+(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
-const DAY=864e5,UTC=s=>{const[a,b,c]=s.split('-').map(Number);return Date.UTC(a,b-1,c)},ISO=t=>new Date(t).toISOString().slice(0,10),eom=(y,m)=>new Date(Date.UTC(y,m+1,0)).getUTCDate();
-let TODAY=(()=>{const d=new Date(Date.now()+19800000);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())})();
-function setToday(t){TODAY=t}
-const PALETTE=['#58c9a6','#52be80','#f4d03f','#e59866','#af7ac5','#5499c7','#48c9b0','#f1948a','#a569bd','#45b39d','#f5b041','#5d6d7e','#a3e4d7','#f9e79f','#d7bde2','#f8c471'];
-const issuer=n=>n.replace(/\s*\(.*?\)/g,'').replace(/\b(Ltd|Limited|Financiers|Finance)\b/gi,'').trim().toLowerCase();
-const bondColor=n=>{let h=0;for(const ch of issuer(n))h=ch.charCodeAt(0)+((h<<5)-h);return PALETTE[Math.abs(h)%PALETTE.length]};
-const sec=b=>+b.secured===1;
+const APPS_DIR='apps';          // every sub-folder of this directory becomes an app in the sidebar
+const REPO=null;                // 'owner/repo', only needed on a custom domain; on github.io it is detected from the URL
 
-/*CALC_START*/
-// interest per period = units x face x coupon x days / 365, paid on each bond's payment day (31 = month end)
-function analyse(b,txs){
-  const T=txs.filter(t=>t.isin===b.isin&&t.positionDate===b.dealDate).sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0);
-  if(!T.length)return null;
-  let u=0,cost=0,real=0;const steps=[],rl={};
-  T.forEach(t=>{if(t.type==='BUY'){u+=t.units;cost+=t.amount}else{const avg=u?cost/u:0,g=t.amount-avg*t.units;rl[t.id]=g;real+=g;cost-=avg*t.units;u-=t.units}steps.push([UTC(t.date),u])});
-  const mat=UTC(b.maturity),start=steps[0][0],pud=b.face*b.coupon/100/365;
-  const acc=(from,to)=>{let s=0;steps.forEach(([d,x],i)=>{const a=Math.max(from,d),e=Math.min(to,i+1<steps.length?steps[i+1][0]:Infinity);if(e>a)s+=(e-a)/DAY*x});return s};
-  const pd=[],sd=new Date(start);
-  for(let m=sd.getUTCMonth()-1;;m++){const y=sd.getUTCFullYear()+Math.floor(m/12),mo=((m%12)+12)%12,d=Date.UTC(y,mo,Math.min(b.payday,eom(y,mo)));if(d>=mat)break;pd.push(d)}
-  pd.push(mat);
-  const pays=[];
-  for(let i=1;i<pd.length;i++){const amt=Math.round(acc(pd[i-1],pd[i])*pud*100)/100;if(amt>0)pays.push({d:pd[i],amt,isin:b.isin,name:b.name,tds:b.tds,rec:pd[i]<=TODAY})}
-  const gross=pays.reduce((s,p)=>s+p.amt,0),rec=pays.filter(p=>p.rec).reduce((s,p)=>s+p.amt,0);
-  const y=b.ytm/100,yrs=(mat-start)/DAY/365,el=Math.max(0,Math.min(TODAY,mat)-start)/DAY/365;
-  const yt=cost*(Math.pow(1+y,yrs)-1),ya=cost*(Math.pow(1+y,el)-1);
-  return{b,u,cost,real,start,mat,pays,gross,rec,rem:gross-rec,rl,perYear:u*b.face*b.coupon/100,ytmYear:cost*y,ytmTotal:yt,ytmAcc:ya,ytmRem:yt-ya,active:u>0&&mat>TODAY};
+/* ---- helpers ---- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const titleCase=s=>s.replace(/[-_]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+const ls={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function jwt(t){try{let p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');p+='='.repeat((4-p.length%4)%4);return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(p),c=>c.charCodeAt(0))))}catch(e){return null}}
+
+/* ---- state ---- */
+let APPS=ls.get('hub.apps',[]),CUR=null,CRED=null,tries=0,loaded=false;
+try{CRED=JSON.parse(sessionStorage.getItem('hub.cred'))}catch(e){}
+const fresh=()=>!!CRED&&CRED.exp-Date.now()>60000;
+const curApp=()=>APPS.find(a=>a.id===CUR);
+
+/* ---- Google sign-in (once, for every app) ---- */
+function onCred(r){
+  const p=jwt(r.credential);
+  if(!p){$('#err').textContent='Sign-in failed. Try again.';return}
+  CRED={credential:r.credential,exp:p.exp*1000,user:{name:p.name||p.email,email:p.email,picture:p.picture}};
+  try{sessionStorage.setItem('hub.cred',JSON.stringify(CRED))}catch(e){}
+  tries=0;gate();inject();
 }
-function build(d){const A=d.bonds.map(b=>analyse(b,d.tx)).filter(Boolean);return{A,pays:A.flatMap(a=>a.pays)}}
-/*CALC_END*/
-const fd=t=>new Date(t).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'});
-const lab=k=>new Date(k+'-01T00:00:00Z').toLocaleDateString('en-IN',{month:'long',year:'numeric',timeZone:'UTC'});
-const sm=k=>new Date(k+'-01T00:00:00Z').toLocaleDateString('en-IN',{month:'short',year:'2-digit',timeZone:'UTC'});
-const fm=t=>sm(ISO(t).slice(0,7));
-const mkey=i=>{const n=new Date(TODAY);return ISO(Date.UTC(n.getUTCFullYear(),n.getUTCMonth()+i,1)).slice(0,7)};
-
-const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
-const fb=lsGet('fb',{});
-let S={tab:'over',net:false,sort:'inv_desc',chartType:'bar',q:'',targetGoal:10000000,roadmapMode:'monthly',currentScenario:'Default',lumpsums:{},scenarios:lsGet('fsc',{}).scenarios||{},token:fb.token,user:fb.user,data:lsGet('fbd',null)||undefined};
-
-async function api(action,d={}){let j;
-  try{const r=await fetch(API,{method:'POST',body:JSON.stringify({action,token:S.token,...d})});j=await r.json()}catch(e){throw new Error('Network / Apps Script error.')}
-  if(j.error==='AUTH'){logout();throw new Error('Session expired.')}
-  if(j.error)throw new Error(j.error);return j}
-function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2400)}
-function setData(j){S.data={bonds:j.bonds,tx:j.tx,goals:j.goals||[]};try{localStorage.setItem('fbd',JSON.stringify(S.data))}catch(e){}draw()}
-async function load(){try{setData(await api('data'))}catch(e){toast(e.message)}}
-// ---- Google sign-in ----
-async function gLogin(resp){$('#err').textContent='';
-  try{const j=await api('google',{credential:resp.credential});S.token=j.token;S.user=j.user;localStorage.setItem('fb',JSON.stringify({token:S.token,user:S.user}));setData(j)}catch(e){$('#err').textContent=e.message}}
 function gInit(){
   if(!window.google||!google.accounts)return setTimeout(gInit,300);
-  google.accounts.id.initialize({client_id:CLIENT_ID,callback:gLogin});
+  google.accounts.id.initialize({client_id:CLIENT_ID,callback:onCred,auto_select:true});
   google.accounts.id.renderButton($('#gbtn'),{theme:'filled_black',size:'large',width:280});
+  if(!fresh())google.accounts.id.prompt();
+}
+function gate(){
+  const ok=fresh();$('#login').hidden=ok;$('#shell').hidden=!ok;
+  if(!ok)return;
+  const u=CRED.user,i=$('#pic');
+  $('#nm').textContent=u.name;$('#em').textContent=u.email;
+  if(u.picture){i.src=u.picture;i.hidden=false}else i.hidden=true;
+  route();
+}
+function signOut(){
+  try{google.accounts.id.disableAutoSelect()}catch(e){}
+  APPS.forEach(a=>(a.storageKeys||[]).forEach(k=>{try{localStorage.removeItem(k)}catch(e){}}));
+  try{sessionStorage.removeItem('hub.cred')}catch(e){}
+  CRED=null;location.hash='';location.reload();
 }
 
-function logout(){localStorage.removeItem('fb');localStorage.removeItem('fbd');S={tab:'over',net:false,sort:'inv_desc',chartType:'bar',q:'',targetGoal:S.targetGoal,roadmapMode:'monthly',currentScenario:'Default',lumpsums:{},scenarios:S.scenarios};draw()}
-const setQ=q=>{S.q=q;$('#q').value=q;draw()};
-const kf=t=>S.net?1-t/100:1;
-const seg=(opts,cur,set)=>`<div class="seg">${opts.map(([v,t])=>`<button class="${v===cur?'on':''}" onclick="${set}${typeof v==='string'?`'${v}'`:v};draw()">${t}</button>`).join('')}</div>`;
+/* ---- hand the Google credential to the app that is open ---- */
+// An app opts in through its app.json: "auth" is the name of its global login function, which receives {credential}.
+// The hub calls it whenever the app is showing its own #login section.
+function inject(){
+  const a=curApp(),f=$('#frame');
+  if(!a||!a.auth||f.hidden)return;
+  let w,d;try{w=f.contentWindow;d=w.document}catch(e){return}
+  const l=d.querySelector('#login');
+  if(!l||l.hidden||typeof w[a.auth]!=='function')return;
+  if(!fresh()){try{google.accounts.id.prompt()}catch(e){}return}
+  if(tries>=3)return;                      // never loop if the backend keeps refusing the token
+  tries++;w[a.auth]({credential:CRED.credential});
+}
+$('#frame').addEventListener('load',()=>{
+  if(!CUR)return;
+  let d;try{d=$('#frame').contentDocument}catch(e){return}
+  if(!d||!d.documentElement)return;
+  const a=curApp();
+  if(a&&a.hide.length){const s=d.createElement('style');s.textContent=a.hide.join(',')+'{display:none!important}';(d.head||d.documentElement).appendChild(s)}
+  new MutationObserver(inject).observe(d.documentElement,{attributes:true,subtree:true,attributeFilter:['hidden']});
+  tries=0;inject();
+});
 
-function draw(){
-  if(!S.token){$('#login').hidden=false;$('#app').hidden=true;return}
-  $('#login').hidden=true;$('#app').hidden=false;
-  $('#tabs').innerHTML=[['over','Bonds Dashboard'],['int','Interest Calendar'],['roadmap','Roadmap & Predictions'],['goals','Goals'],['tx','Trades Log']].map(([k,t])=>`<button class="${S.tab===k?'on':''}" onclick="S.tab='${k}';draw()">${t}</button>`).join('');
-  $('#segs').innerHTML=seg([[false,'Gross'],[true,'Net (TDS)']],S.net,'S.net=')+seg([['bar','Bar'],['donut','Donut']],S.chartType,'S.chartType=');
-  $('#sort').value=S.sort;$('#q').value=S.q;
-  $('#tb').hidden=S.tab==='goals'; // goals ignore search, sort and the Gross/Net switch (they always count after TDS)
-  if(!S.data){$('#view').innerHTML='<p class="mut" style="padding:40px;text-align:center">Loading bond engine…</p>';return}
-  S.B=build(S.data);({over:vOver,int:vInt,roadmap:vRoadmap,goals:vGoals,tx:vTx})[S.tab]();
+/* ---- find apps: every folder under apps/ ---- */
+function repo(){
+  if(REPO)return REPO;
+  const h=location.hostname;if(!h.endsWith('.github.io'))return null;
+  const owner=h.split('.')[0],seg=location.pathname.split('/')[1]||'';
+  return owner+'/'+(seg&&!/\.html?$/.test(seg)?seg:owner+'.github.io');
+}
+async function discover(){
+  const r=repo();if(!r)return;
+  const res=await fetch(`https://api.github.com/repos/${r}/contents/${APPS_DIR}`,{headers:{Accept:'application/vnd.github+json'}});
+  if(!res.ok)throw new Error('GitHub '+res.status);
+  const dirs=(await res.json()).filter(x=>x.type==='dir'&&!/^[._]/.test(x.name)).map(x=>x.name);
+  const list=await Promise.all(dirs.map(async id=>{
+    let m={};
+    try{const j=await fetch(`${APPS_DIR}/${encodeURIComponent(id)}/app.json`,{cache:'no-cache'});if(j.ok)m=await j.json()}catch(e){}
+    return{id,name:m.name||titleCase(id),icon:m.icon||'📁',order:m.order==null?99:m.order,auth:m.auth||'',storageKeys:m.storageKeys||[],hide:m.hide||[],hidden:!!m.hidden};
+  }));
+  APPS=list.filter(a=>!a.hidden).sort((a,b)=>a.order-b.order||a.name.localeCompare(b.name));
+  ls.set('hub.apps',APPS);   // cached, so the sidebar still works if GitHub's API is rate limited
 }
 
-function filterBonds(A){
-  const q=S.q.trim().toLowerCase();if(!q)return A;
-  return A.filter(a=>{let ok=true;
-    q.split(/\s+/).forEach(p=>{
-      if(p.startsWith('maturity:')){if(!ISO(a.mat).startsWith(p.slice(9)))ok=false}
-      else if(p.startsWith('secured:')){const yes=['yes','true','1'].includes(p.slice(8));if(yes!==sec(a.b))ok=false}
-      else if(p.startsWith('coupon>')){if(!(a.b.coupon>parseFloat(p.slice(7))))ok=false}
-      else if(p.startsWith('isin:')){if(!a.b.isin.toLowerCase().includes(p.slice(5)))ok=false}
-      else if(!a.b.name.toLowerCase().includes(p)&&!a.b.isin.toLowerCase().includes(p))ok=false});
-    return ok})}
-function sortBonds(A){const l=[...A],f={inv_desc:(a,b)=>b.cost-a.cost,inc_desc:(a,b)=>b.perYear-a.perYear,mat_asc:(a,b)=>a.mat-b.mat,mat_desc:(a,b)=>b.mat-a.mat,sec_desc:(a,b)=>(sec(b.b)?1:0)-(sec(a.b)?1:0)}[S.sort];return f?l.sort(f):l}
-
-// One bond card, shared by the dashboard and the goals. `extra` is optional HTML shown above the Edit button.
-function bondCard(a,extra){
-  const K=kf(a.b.tds),T=a.gross*K,e=a.rec*K,Y=a.ytmTotal*K,pct=T?Math.min(100,Math.round(e/T*100)):0,c=bondColor(a.b.name);
-  return `<div class="card" style="border-top:4px solid ${c}"><div class="card-header"><div><b style="font-size:16px;color:${c}">${esc(a.b.name)}</b><div class="mut">${a.b.isin}</div></div><span class="badge ${sec(a.b)?'badge-sec':'badge-unsec'}">${sec(a.b)?'Secured':'Unsecured'}</span></div>
-    <div style="margin:6px 0;display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:13px">
-    <div>Deal date: <b>${fd(UTC(a.b.dealDate))}</b></div><div>Start: <b>${fd(a.start)}</b></div>
-    <div>Maturity: <b>${fd(a.mat)}</b></div>
-    <div>Crossed: <b class="ok">${((TODAY-a.start)/DAY/365.25).toFixed(1)} yrs</b></div><div>Pending: <b class="bad">${((a.mat-TODAY)/DAY/365.25).toFixed(1)} yrs</b></div>
-    <div>Invested: <b>${f0(a.cost)}</b></div><div>Units: <b>${a.u}</b></div>
-    <div>Coupon: <b class="ok">${a.b.coupon}%</b></div><div>YTM: <b>${a.b.ytm}%</b></div><div>Monthly: <b>${f0(a.perYear*K/12)}</b></div></div>
-    <div class="mut">Progress (${pct}% of coupon interest received)</div><div class="pbar"><i style="width:${pct}%;background:${c}"></i></div>
-    <div class="row mut" style="font-size:12px;margin-top:6px"><span>Earned: ${f0(e)}</span><span>Total coupon: ${f0(T)}</span><span>Total at YTM: ${f0(Y)}</span></div>
-    ${extra||''}
-    <div class="row" style="margin-top:12px"><button class="ghost" onclick="editBondModal('${a.b.isin}','${a.b.dealDate}')">Edit bond</button></div></div>`}
-
-function vOver(){
-  const act=sortBonds(filterBonds(S.B.A.filter(a=>a.active)));
-  $('#match-count').textContent=`(${act.length} bonds matching)`;
-  const K=a=>kf(a.b.tds),sum=g=>act.reduce((s,a)=>s+g(a),0);
-  const inv=sum(a=>a.cost),face=sum(a=>a.u*a.b.face),yr=sum(a=>a.perYear*K(a)),grossTot=sum(a=>a.gross*K(a)),earnedTot=sum(a=>a.rec*K(a)),ytmTot=sum(a=>a.ytmTotal*K(a));
-  const payout=face+grossTot,ret=inv?((payout-inv)/inv*100).toFixed(1):0; // principal comes back at face value, plus every coupon
-  const minStart=act.length?Math.min(...act.map(a=>a.start)):TODAY,maxMat=act.length?Math.max(...act.map(a=>a.mat)):TODAY;
-  let chart;
-  if(S.chartType==='bar'){
-    const mx=Math.max(1,...act.map(a=>a.gross*K(a)));
-    chart=`<div class="chart-container"><h4>Total coupon interest to maturity, by bond (click a bar to filter its issuer)</h4><div style="display:flex;align-items:flex-end;gap:8px;height:140px;padding-top:20px;overflow-x:auto">${act.map(a=>`<div class="chart-bar" data-q="${esc(issuer(a.b.name))}" onclick="setQ(this.dataset.q)" style="flex:1;min-width:36px;display:flex;flex-direction:column;align-items:center"><div style="height:${Math.round(a.gross*K(a)/mx*110)}px;width:100%;background:${bondColor(a.b.name)};border-radius:4px 4px 0 0" title="${esc(a.b.name)}: ${f0(a.gross*K(a))}"></div><span class="mut" style="font-size:9px;margin-top:4px">${a.b.isin.slice(-4)}</span></div>`).join('')}</div></div>`;
-  }else{
-    const T=inv||1;let off=25;
-    chart=`<div class="chart-container"><h4>Capital invested, by bond (click a slice to filter its issuer)</h4><svg viewBox="0 0 42 42" width="160" height="160" style="margin:10px auto;display:block"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--rule)" stroke-width="7"/>${act.map(a=>{const p=a.cost/T*100,c=`<circle class="donut-slice" data-q="${esc(issuer(a.b.name))}" onclick="setQ(this.dataset.q)" cx="21" cy="21" r="15.9155" fill="none" stroke="${bondColor(a.b.name)}" stroke-width="7" stroke-dasharray="${p} ${100-p}" stroke-dashoffset="${off}"><title>${esc(a.b.name)}: ${f0(a.cost)}</title></circle>`;off-=p;return c}).join('')}<text x="21" y="22" text-anchor="middle" font-size="4" font-weight="700" fill="var(--tx)">${f0(inv)}</text></svg></div>`;
+/* ---- sidebar and routing (#/folder-name keeps one URL for every app) ---- */
+function renderNav(){
+  $('#apps').innerHTML=APPS.map(a=>`<a href="#/${encodeURIComponent(a.id)}" class="${a.id===CUR?'on':''}" ${a.id===CUR?'aria-current="page"':''}><span class="ic">${esc(a.icon)}</span>${esc(a.name)}</a>`).join('');
+}
+function route(){
+  const m=location.hash.match(/^#\/([^/?#]+)/),id=m?decodeURIComponent(m[1]):'';
+  if(!id&&APPS.length){
+    const t=APPS.find(a=>a.id===ls.get('hub.last',''))||APPS[0];
+    location.replace('#/'+encodeURIComponent(t.id));return;
   }
-  $('#view').innerHTML=`<div class="kpi-container">
-    <div class="kpi-box"><span>Total capital invested</span><b>${f0(inv)}</b></div>
-    <div class="kpi-box"><span>Total face value</span><b>${f0(face)}</b></div>
-    <div class="kpi-box"><span>Monthly income</span><b>${f0(yr/12)}</b></div>
-    <div class="kpi-box"><span>Interest earned so far</span><b>${f0(earnedTot)}</b></div>
-    <div class="kpi-box"><span>Total interest to maturity (coupon)</span><b>${f0(grossTot)}</b><span>At YTM: ${f0(ytmTot)}</span></div>
-    <div class="kpi-box"><span>Cash back at maturity (face + coupons)</span><b style="color:var(--ok)">${f0(payout)}</b><span>${ret>=0?'+':''}${ret}% on cost</span></div>
-    <div class="kpi-box"><span>Investment horizon</span><b style="font-size:15px">${fd(minStart)} to ${fd(maxMat)}</b></div></div>${chart}<div class="card-grid">`+
-  act.map(a=>bondCard(a)).join('')+`</div>`;
+  show(id);
+}
+function show(id){
+  const a=APPS.find(x=>x.id===id),f=$('#frame');
+  document.body.classList.remove('open');
+  if(!a){
+    CUR=null;f.hidden=true;if(f.getAttribute('src'))f.removeAttribute('src');
+    $('#empty').hidden=false;$('#crumb').textContent='';document.title='Naga hub';
+    $('#emptyMsg').textContent=!loaded&&!APPS.length?'Loading apps…':id?`There is no app named "${id}".`:'No apps yet. Add a folder under apps/ with an index.html.';
+    renderNav();return;
+  }
+  $('#empty').hidden=true;f.hidden=false;
+  $('#crumb').textContent=a.name;f.title=a.name;document.title=a.name+' · Naga hub';
+  ls.set('hub.last',id);
+  if(CUR!==id){CUR=id;tries=0;f.src=`${APPS_DIR}/${encodeURIComponent(id)}/`}
+  renderNav();
 }
 
-function editBondModal(isin,dealDate){
-  const b=S.data.bonds.find(x=>x.isin===isin&&x.dealDate===dealDate);if(!b)return;
-  $('#sheet').hidden=false;
-  $('#sh').innerHTML=`<h3>Edit bond: ${esc(b.name)} (${b.isin})</h3>
-  <label class=mut>Bond name</label><input id="eb_name" value="${esc(b.name)}"><label class=mut>Face value (₹)</label><input id="eb_face" type="number" value="${b.face}">
-  <label class=mut>Coupon %</label><input id="eb_coupon" type="number" step="any" value="${b.coupon}"><label class=mut>YTM %</label><input id="eb_ytm" type="number" step="any" value="${b.ytm}">
-  <label class=mut>Maturity date</label><input id="eb_mat" type="date" value="${b.maturity}"><label class=mut>Payment day (31 = month end)</label><input id="eb_pay" type="number" value="${b.payday}">
-  <label class=mut>TDS %</label><input id="eb_tds" type="number" value="${b.tds}"><label class=mut>Security type</label>
-  <select id="eb_sec"><option value="1" ${sec(b)?'selected':''}>Secured</option><option value="0" ${!sec(b)?'selected':''}>Unsecured</option></select>
-  <div class="row" style="margin-top:16px"><button class="ghost" onclick="$('#sheet').hidden=true">Cancel</button><button onclick="saveBondEdit('${b.isin}','${b.dealDate}')">Save changes</button></div>`}
-async function saveBondEdit(isin,dealDate){
-  const v=id=>$('#'+id).value,bond={isin,dealDate,name:v('eb_name').trim(),face:+v('eb_face'),coupon:+v('eb_coupon'),ytm:+v('eb_ytm'),maturity:v('eb_mat'),payday:+v('eb_pay'),tds:+v('eb_tds'),secured:+v('eb_sec')};
-  try{setData(await api('updateBond',{bond}));$('#sheet').hidden=true;toast('Bond updated')}catch(e){toast(e.message)}}
-
-function vInt(){
-  S.mo=S.mo||mkey(0);
-  const keep=filterBonds(S.B.A).map(a=>a.b.isin),X=S.B.pays.filter(p=>keep.includes(p.isin)&&ISO(p.d).slice(0,7)===S.mo),byDay={};
-  X.forEach(p=>(byDay[ISO(p.d)]=byDay[ISO(p.d)]||[]).push(p));
-  const gross=X.reduce((s,p)=>s+p.amt,0),tds=X.reduce((s,p)=>s+p.amt*p.tds/100,0);
-  $('#view').innerHTML=`<div class="kpi-container"><div class="kpi-box"><span>Monthly total payouts</span><b>${f2(S.net?gross-tds:gross)}</b></div><div class="kpi-box"><span>Gross payout</span><b>${f2(gross)}</b></div><div class="kpi-box"><span>TDS deducted</span><b>${f2(tds)}</b></div></div>
-  <div class="row" style="margin:16px 0"><button class="ghost" onclick="mo(-1)">‹ Previous month</button><b>${lab(S.mo)}</b><button class="ghost" onclick="mo(1)">Next month ›</button></div>`+
-  (Object.keys(byDay).length?Object.keys(byDay).sort().map(d=>{const L=byDay[d];
-    return `<div class="date-group"><div class="date-header"><span>${fd(UTC(d))}</span><span>${f2(L.reduce((s,p)=>s+p.amt*kf(p.tds),0))}</span></div><div style="padding:10px 16px">${L.map(p=>`<div class="row" style="padding:6px 0"><span>${esc(p.name)} (${p.isin})</span><b class="${p.rec?'ok':''}">${f2(p.amt*kf(p.tds))} ${p.rec?'Received':'Projected'}</b></div>`).join('')}</div></div>`}).join(''):'<p class="mut">No interest payments in this month.</p>');
-}
-function mo(d){const[y,m]=S.mo.split('-').map(Number);S.mo=ISO(Date.UTC(y,m-1+d,1)).slice(0,7);draw()}
-
-function vRoadmap(){
-  const buys=S.data.tx.filter(t=>t.type==='BUY').sort((a,b)=>a.date<b.date?-1:1);
-  if(!buys.length){$('#view').innerHTML='<p class=mut>No transactions found.</p>';return}
-  const elapsed=Math.max(1,(TODAY-UTC(buys[0].date))/DAY/30.4375),totalInv=buys.reduce((s,t)=>s+t.amount,0),avgMonthly=Math.round(totalInv/elapsed);
-  if(S.customMonthlyInv===undefined)S.customMonthlyInv=avgMonthly;
-  const act=S.B.A.filter(a=>a.active),wy=act.reduce((s,a)=>s+a.cost*a.b.ytm,0)/(act.reduce((s,a)=>s+a.cost,0)||1),mInc=act.reduce((s,a)=>s+a.perYear*kf(a.b.tds)/12,0);
-  const goal=S.targetGoal||1e7,rate=wy/100/12,sched=[];let cap=totalInv,n=0,now=new Date(TODAY);now.setUTCDate(1);
-  while(cap<goal&&n<360){n++;now.setUTCMonth(now.getUTCMonth()+1);const mk=ISO(now.getTime()).slice(0,7),lump=S.lumpsums[mk]||0,add=+S.customMonthlyInv+lump,int=cap*rate;cap+=add+int;
-    sched.push({mk,year:now.getUTCFullYear(),contrib:+S.customMonthlyInv,lump,add,int,end:cap})}
-  const ty=sched.length?sched[sched.length-1].year:new Date().getFullYear(),Y={};
-  sched.forEach(s=>{const y=Y[s.year]=Y[s.year]||{year:s.year,add:0,int:0,end:0};y.add+=s.add;y.int+=s.int;y.end=s.end});
-  $('#view').innerHTML=`<div class="kpi-container"><div class="kpi-box"><span>Total capital invested</span><b>${f0(totalInv)}</b></div><div class="kpi-box"><span>Current monthly received</span><b>${f0(mInc)}</b></div><div class="kpi-box"><span>Current annual received</span><b>${f0(mInc*12)}</b></div>
-  <div class="kpi-box"><span>Historical avg monthly invest</span><b>${f0(avgMonthly)}</b></div><div class="kpi-box"><span>Portfolio weighted YTM</span><b>${wy.toFixed(2)}%</b></div><div class="kpi-box"><span>Estimated horizon</span><b>${(n/12).toFixed(1)} years (${ty})</b></div></div>
-  <div class="kpi-box" style="margin-top:16px"><div class="row"><h3>Financial freedom and contribution simulator</h3><div class="row"><label class="mut">Scenario:</label>
-  <select onchange="switchScenario(this.value)"><option value="Default">Default strategy</option>${Object.keys(S.scenarios).map(k=>`<option value="${esc(k)}" ${S.currentScenario===k?'selected':''}>${esc(k)}</option>`).join('')}</select><button class="ghost" onclick="saveScenarioPrompt()">Save scenario</button></div></div>
-  <div class="row" style="gap:16px;margin-top:12px"><div><label class="mut">Target wealth goal (₹)</label><br><input type="number" value="${goal}" onchange="S.targetGoal=+this.value;draw()"></div>
-  <div><label class="mut">Monthly investment from next month (₹)</label><br><input type="number" value="${S.customMonthlyInv}" onchange="S.customMonthlyInv=+this.value;draw()"></div></div>
-  <p class="mut" style="margin-top:14px">Investing <b>${f0(S.customMonthlyInv)}/month</b> from next month at <b>${wy.toFixed(2)}%</b> reaches <b>${f0(goal)}</b> in <b>${n} months</b> (about ${(n/12).toFixed(1)} years, around ${ty}). Interest is assumed reinvested at the same rate.</p></div>
-  <div class="kpi-box" style="margin-top:16px"><div class="row"><h4>Future projection table</h4>${seg([['monthly','Monthly'],['yearly','Yearly']],S.roadmapMode,'S.roadmapMode=')}</div>
-  <table style="margin-top:12px"><thead><tr><th>${S.roadmapMode==='monthly'?'Month':'Year'}</th><th>Capital added</th><th>Lump sum</th><th>Interest</th><th>Portfolio value</th>${S.roadmapMode==='monthly'?'<th></th>':''}</tr></thead><tbody>`+
-  (S.roadmapMode==='monthly'?sched.map(s=>`<tr><td>${lab(s.mk)}</td><td>${f0(s.contrib)}</td><td class="${s.lump?'ok':''}">${s.lump?f0(s.lump):'-'}</td><td class="ok">${f0(s.int)}</td><td><b>${f0(s.end)}</b></td><td><button class="ghost" style="padding:2px 8px;font-size:11px" onclick="editLump('${s.mk}',${s.lump})">Edit bonus</button></td></tr>`).join('')
-  :Object.values(Y).map(y=>`<tr><td><b>${y.year}</b></td><td>${f0(y.add)}</td><td>-</td><td class="ok">${f0(y.int)}</td><td><b>${f0(y.end)}</b></td></tr>`).join(''))+`</tbody></table></div>`;
-}
-function editLump(mk,cur){const v=prompt(`One-off lump-sum investment for ${lab(mk)} (₹):`,cur||0);if(v!==null){S.lumpsums[mk]=+v||0;draw()}}
-const saveSc=()=>{try{localStorage.setItem('fsc',JSON.stringify({scenarios:S.scenarios}))}catch(e){}};
-function saveScenarioPrompt(){const name=prompt('Name for this scenario:');if(!name)return;S.scenarios[name]={targetGoal:S.targetGoal,customMonthlyInv:S.customMonthlyInv,lumpsums:JSON.parse(JSON.stringify(S.lumpsums))};S.currentScenario=name;saveSc();toast('Scenario saved');draw()}
-function switchScenario(name){S.currentScenario=name;if(name==='Default')S.lumpsums={};else if(S.scenarios[name]){const c=S.scenarios[name];S.targetGoal=c.targetGoal;S.customMonthlyInv=c.customMonthlyInv;S.lumpsums=JSON.parse(JSON.stringify(c.lumpsums))}draw()}
-
-// ---- Goals ----
-// Monthly installment that grows to `gap` after n months at monthly rate r (end-of-month installments)
-const pmtFor=(gap,n,r)=>gap<=0?0:n<=0?Infinity:r>0?gap*r/(Math.pow(1+r,n)-1):gap/n;
-// Number of monthly installments of p needed to reach `gap` at monthly rate r
-const nFor=(gap,p,r)=>gap<=0?0:p<=0?Infinity:r>0?Math.ceil(Math.log(1+gap*r/p)/Math.log(1+r)-1e-9):Math.ceil(gap/p);
-const NETK=t=>1-t/100; // goals always count money after TDS
-const addM=(t,n)=>{const d=new Date(t);d.setUTCMonth(d.getUTCMonth()+n);return d.getTime()};
-function avgMonthlyInv(){ // same average as the Roadmap tab: all buys / months since the first buy
-  const buys=S.data.tx.filter(t=>t.type==='BUY').sort((a,b)=>a.date<b.date?-1:1);
-  if(!buys.length)return 0;
-  const elapsed=Math.max(1,(TODAY-UTC(buys[0].date))/DAY/30.4375);
-  return Math.round(buys.reduce((s,t)=>s+t.amount,0)/elapsed)}
-// Shared inputs. Every active bond becomes an item with the same "cash back at maturity" as the dashboard:
-// face value + all coupons to maturity, after TDS. `p` is the part that counts for goals (all of it, or without coupons already received).
-function goalEnv(){
-  const act=S.B.A.filter(a=>a.active),cost=act.reduce((s,a)=>s+a.cost,0),wy=cost?act.reduce((s,a)=>s+a.cost*a.b.ytm,0)/cost:0;
-  const rate=S.goalRate!=null?S.goalRate:wy,avg=avgMonthlyInv(),cap=S.goalAvg!=null?S.goalAvg:avg,now=new Date(TODAY);
-  const items=act.map(a=>{const k=NETK(a.b.tds),face=a.u*a.b.face,cb=face+a.gross*k,recv=a.rec*k;
-    return{a,y:new Date(a.mat).getUTCFullYear(),face,cb,recv,p:S.goalRec===false?cb-recv:cb}}).sort((x,y)=>x.a.mat-y.a.mat);
-  return{act,wy,rate,avg,cap,ny:now.getUTCFullYear(),nm:now.getUTCMonth(),items}}
-// Hands out bond money to goals: earliest target year first, earliest-maturing bonds first. Each goal can use bonds maturing
-// from today until the end of its target year. Returns, per goal id: the amount counted and every bond in its window.
-function allocGoals(goals,E){
-  const pool=E.items.map(x=>({...x,left:x.p})),out={};
-  [...goals].sort((a,b)=>a.year-b.year).forEach(g=>{
-    let need=g.amount;const items=[];
-    pool.forEach(x=>{if(x.y>g.year)return;const avail=x.left,used=Math.min(Math.max(need,0),avail);x.left-=used;need-=used;items.push({a:x.a,p:x.p,face:x.face,cb:x.cb,recv:x.recv,avail,used})});
-    out[g.id]={alloc:g.amount-Math.max(need,0),items}});
-  return out}
-// Baseline captured when a goal is created: what the bonds cover today and how many installments the shortfall needs
-function snapshot(year,amount,excludeId){
-  const E=goalEnv(),others=(S.data.goals||[]).filter(x=>x.id!==excludeId),R=allocGoals(others.concat([{id:'__new',year,amount}]),E)['__new'];
-  const need=nFor(amount-R.alloc,E.cap,E.rate/1200);
-  return{baseDate:ISO(TODAY),baseAvg:E.cap,baseRate:Math.round(E.rate*10000)/10000,baseAlloc:Math.round(R.alloc),baseNeed:isFinite(need)?need:''}}
-
-function vGoals(){
-  const prevNet=S.net;S.net=true; // bond cards inside goals show after-TDS numbers, like the goal maths
-  try{
-  $('#match-count').textContent='';
-  const E=goalEnv(),rate=E.rate,wy=E.wy,avg=E.avg,cap=E.cap,ny=E.ny,nm=E.nm,r=rate/1200;
-  const goals=[...(S.data.goals||[])].sort((a,b)=>a.year-b.year),AL=allocGoals(goals,E);
-  let tAmt=0,tAlloc=0,tGap=0,tReq=0,anyBad=false;
-  const secs=goals.map(g=>{
-    const R=AL[g.id],items=R.items,alloc=R.alloc,tot=items.reduce((s,x)=>s+x.p,0),cbT=items.reduce((s,x)=>s+x.cb,0),recT=items.reduce((s,x)=>s+x.recv,0);
-    const gap=g.amount-alloc,avail=(g.year-ny)*12+(11-nm),req=pmtFor(gap,avail,r),need=nFor(gap,cap,r),pct=Math.min(100,Math.round(alloc/g.amount*100));
-    let cls,badge,msg;
-    if(gap<=0){cls='ok';badge='Covered';msg='Maturing bonds already cover this goal.'}
-    else if(avail<=0){cls='bad';badge='No time';msg=`Target year is here or past: ${f0(gap)} needed as a lump sum.`}
-    else if(!(cap>0)){cls='bad';badge='Increase';msg='Set a monthly investment amount to see the plan.'}
-    else if(req>cap){cls='bad';badge='Increase';msg=`Increase by ${f0(req-cap)}/month (to ${f0(req)}) to make it in time.`}
-    else if(req>cap*.8){cls='warn';badge='Tight';msg=`Reachable, but needs ${Math.round(req/cap*100)}% of your average. Keep a buffer.`}
-    else{cls='ok';badge='Safe';msg=`Safe on your average: needs only ${Math.round(req/cap*100)}% of it.`}
-    tAmt+=g.amount;tAlloc+=alloc;tGap+=gap;if(isFinite(req))tReq+=req;if(cls==='bad')anyBad=true;
-    const fin=isFinite(need)&&need>0?mkey(need):null;
-    // ---- baseline, progress and history ----
-    const bd=g.baseDate||g.created||'',hasBase=!!g.baseDate,bAvg=hasBase&&g.baseAvg!=null?g.baseAvg:cap,bRate=hasBase&&g.baseRate!=null?g.baseRate:rate;
-    let prog;
-    if(!hasBase)prog=`<div class="sub mut">No baseline was captured for this goal. <button class="ghost" onclick="lockBase('${g.id}')">Lock baseline now</button> Purchases after ${bd?fd(UTC(bd)):'its creation'} are still tracked below.</div>`;
-    else if(g.baseNeed==null)prog=`<div class="sub mut">No monthly investment amount was set when this goal was created, so there is no pace baseline. <button class="ghost" onclick="lockBase('${g.id}')">Re-capture baseline</button></div>`;
-    else if(g.baseNeed===0)prog=`<div class="sub"><span class="ok"><b>Covered by maturing bonds</b> from the day this goal was created (${fd(UTC(bd))}).</span> <button class="ghost" onclick="lockBase('${g.id}')">Re-baseline from today</button></div>`;
-    else{
-      const nNow=nFor(gap,bAvg,bRate/1200),bT=UTC(bd),bFin=addM(bT,g.baseNeed),nFin=addM(TODAY,nNow),days=Math.round((bFin-nFin)/DAY),hor=Math.max(1,(bFin-bT)/DAY),pp=days/hor*100,cleared=g.baseNeed-nNow,total=Math.min(g.baseNeed,48);
-      let chips='';for(let i=1;i<=total;i++)chips+=`<span class="chip ${i<=cleared?'done':''}" title="Installment ${i} of ${f0(bAvg)}">#${i} · ${fm(addM(bT,i))}</span>`;
-      prog=`<div class="sub"><div class="row"><h4 style="margin:0 0 6px">Progress since the goal was created (${fd(bT)})</h4><button class="ghost" onclick="lockBase('${g.id}')">Re-baseline from today</button></div>
-      <div class="goal-grid"><div>Then: <b>${g.baseNeed} installments</b> of ${f0(bAvg)} at ${bRate.toFixed(2)}%</div><div>Planned finish: <b>${fm(bFin)}</b></div>
-      <div>Now: <b>${nNow} installments</b> left at the same pace</div><div>Projected finish: <b>${fm(nFin)}</b></div></div>
-      <div class="verdict ${days>=0?'ok':'bad'}">${days>=0?`${pp.toFixed(1)}% faster: ${days} days (${(days/30.4375).toFixed(1)} months) ahead of plan`:`Behind plan by ${-days} days (${(-days/30.4375).toFixed(1)} months)`} · ${Math.max(0,cleared)} of ${g.baseNeed} installments cleared</div>
-      <div class="chips">${chips}${g.baseNeed>48?`<span class="chip">+${g.baseNeed-48} more</span>`:''}</div></div>`}
-    const hrows=!bd?'':S.data.tx.filter(t=>t.type==='BUY'&&t.date>bd).sort((a,b)=>a.date<b.date?-1:1).map(t=>{
-      const b=S.data.bonds.find(x=>x.isin===t.isin&&x.dealDate===t.positionDate),my=b?new Date(UTC(b.maturity)).getUTCFullYear():null,cnt=!!b&&my<=g.year&&UTC(b.maturity)>TODAY,eq=bAvg>0?t.amount/bAvg:0;
-      return `<div class="hist row"><span class="${cnt?'done-line':'mut'}">${cnt?'✓':'•'} ${fd(UTC(t.date))} · ${esc(b?b.name:t.isin)} · ${f0(t.amount)}</span><span class="mut">${cnt?`≈ ${eq.toFixed(1)}× your ${f0(bAvg)} installment${eq>=1.5?' (bought ahead)':''}`:`matures ${my||'?'}, not counted here`}</span></div>`}).join('');
-    const ex=x=>`<div class="mut" style="font-size:12px;margin-top:6px">Cash back at maturity (face + coupons): <b>${f0(x.cb)}</b> = face ${f0(x.face)} + coupons ${f0(x.cb-x.face)}</div>
-      <div class="mut" style="font-size:12px">${x.used>=x.p-0.5?'Fully counted for this goal':x.used>0?'Counted for this goal: <b>'+f0(x.used)+'</b> of '+f0(x.p):x.avail<=0.5?'Already counted for an earlier goal':'Not needed: this goal is already covered'}</div>
-      ${bd&&x.a.b.dealDate>bd?'<div style="margin-top:6px"><span class="badge badge-warn">New since goal</span></div>':''}`;
-    return `<div class="kpi-box" style="margin-top:16px;border-top:4px solid ${cls==='ok'?'var(--ok)':cls==='warn'?'var(--warn)':'var(--bad)'}">
-    <div class="card-header"><div><b style="font-size:18px">${esc(g.name)}</b><div class="mut">Target ${g.year} · ${avail>0?avail+' months left':'no months left'}${bd?' · tracking since '+fd(UTC(bd)):''}</div></div>
-    <div class="row"><span class="badge ${cls==='ok'?'badge-sec':cls==='warn'?'badge-warn':'badge-unsec'}">${badge}</span><button class="ghost" onclick="openGoal('${g.id}')">Edit</button><button class="ghost" onclick="delGoal('${g.id}')">Delete</button></div></div>
-    <div class="goal-grid"><div>Amount needed: <b>${f0(g.amount)}</b></div><div>Cash back at maturity (face + coupons): <b class="ok">${f0(cbT)}</b></div>
-    <div>Counted for this goal: <b class="ok">${f0(alloc)}</b></div><div>Shortfall: <b class="${gap>0?'bad':'ok'}">${f0(gap)}</b></div>
-    <div>Required monthly: <b>${isFinite(req)?f0(req):'-'}</b></div><div>Your average: <b>${f0(cap)}</b></div>
-    <div>Installments needed: <b>${isFinite(need)?need+' months':'-'}</b></div><div>${fin?'Done by: <b>'+lab(fin)+'</b>':'Months available: <b>'+Math.max(0,avail)+'</b>'}</div>
-    <div>Return assumed: <b>${rate.toFixed(2)}%</b></div><div>Coupons already received (inside cash back): <b>${f0(recT)}</b></div></div>
-    <div class="mut">Covered by maturing bonds (${pct}%)</div><div class="pbar"><i style="width:${pct}%;background:var(--ok)"></i></div>
-    <div class="verdict ${cls}">${esc(msg)}</div>
-    ${prog}
-    <div class="sub"><h4 style="margin:0 0 6px">Purchases since the goal was created</h4>${hrows||`<div class="mut">No new bonds yet. Each bond you buy that matures by Dec ${g.year} will be checked off here.</div>`}</div>
-    ${items.length?`<div class="sub"><h4 style="margin:0">Bonds maturing from today to Dec ${g.year}</h4><div class="mut">${items.length} bond${items.length>1?'s':''}: cash back ${f0(cbT)} (face + coupons). ${f0(tot)} counts (${S.goalRec===false?'without':'including'} the ${f0(recT)} coupons already received) and ${f0(alloc)} of it is used for this goal.</div><div class="card-grid">${items.map(x=>bondCard(x.a,ex(x))).join('')}</div></div>`:`<div class="sub mut">No bonds in your portfolio mature between today and Dec ${g.year}.</div>`}
-    </div>`}).join('');
-  let oc,om;
-  if(!goals.length){oc='';om='Add a goal to see the plan.'}
-  else if(tGap<=0){oc='ok';om='All goals are covered by maturing bonds.'}
-  else if(anyBad||tReq>cap){oc='bad';om=cap>0?`Increase by ${f0(Math.max(0,tReq-cap))}/month across all goals.`:'Set a monthly investment amount.'}
-  else if(tReq>cap*.8){oc='warn';om='Tight: all goals together use most of your average.'}
-  else{oc='ok';om='Safe: all goals together fit within your average.'}
-  const maxY=goals.length?Math.max(...goals.map(g=>g.year)):0,win=E.items.filter(x=>x.y<=maxY),cbAll=win.reduce((s,x)=>s+x.cb,0),recAll=win.reduce((s,x)=>s+x.recv,0);
-  $('#view').innerHTML=`<div class="kpi-container">
-    <div class="kpi-box"><span>Total goal amount</span><b>${f0(tAmt)}</b></div>
-    <div class="kpi-box"><span>Cash back at maturity (face + coupons)</span><b style="color:var(--ok)">${f0(cbAll)}</b><span>${goals.length?`Bonds maturing by Dec ${maxY} · incl. ${f0(recAll)} already received`:'Add a goal to see this'}</span></div>
-    <div class="kpi-box"><span>Counted toward goals</span><b style="color:var(--ok)">${f0(tAlloc)}</b></div>
-    <div class="kpi-box"><span>Shortfall to fill with new bonds</span><b class="${tGap>0?'bad':''}">${f0(tGap)}</b></div>
-    <div class="kpi-box"><span>Monthly needed, all goals</span><b>${f0(tReq)}</b><span>Your average: ${f0(cap)}</span></div>
-    <div class="kpi-box"><span>Overall</span><b class="${oc}" style="font-size:15px">${esc(om)}</b></div></div>
-  <div class="kpi-box"><div class="row"><h3>Goals planner</h3><button onclick="openGoal()">Add goal</button></div>
-  <div class="row" style="gap:16px;margin-top:12px;justify-content:flex-start">
-  <div><label class="mut">Monthly investment capacity (₹) · auto average ${f0(avg)}</label><br><input type="number" value="${cap}" onchange="S.goalAvg=this.value===''?null:+this.value;draw()"></div>
-  <div><label class="mut">Return on new investments (%) · auto ${wy.toFixed(2)}%</label><br><input type="number" step="any" value="${rate.toFixed(2)}" onchange="S.goalRate=this.value===''?null:+this.value;draw()"></div>
-  <div><label class="mut">Coupons already received</label>${seg([[true,'Count them'],[false,'Skip them']],S.goalRec!==false,'S.goalRec=')}</div>
-  <div style="align-self:flex-end"><button class="ghost" onclick="S.goalAvg=null;S.goalRate=null;S.goalRec=true;draw()">Use auto values</button></div></div>
-  <p class="mut" style="margin-top:12px">Every bond maturing between today and December of a goal's target year counts toward that goal. Each bond is valued at its cash back at maturity, the same figure as the dashboard's “Cash back at maturity (face + coupons)”: face value plus all coupons, after TDS. Pick <b>Net (TDS)</b> on the dashboard to compare the two tabs. With “Skip them”, coupons already received are left out. Goals are served earliest target year first, using the earliest-maturing bonds first, so no bond is counted twice. The shortfall is assumed to go into new bonds maturing by the target year, with monthly installments from next month until December of that year, compounding at the return above. When a goal is created, its starting estimate (installments and finish month) is saved, and every bond you buy afterwards is compared against that plan. Changing the switch above changes the numbers, so use “Re-baseline from today” on a goal afterwards.</p></div>`+
-  (goals.length?secs:'<p class="mut" style="padding:30px;text-align:center">No goals yet. Click “Add goal” to create one.</p>');
-  }finally{S.net=prevNet}
-}
-function openGoal(id){
-  const g=id?(S.data.goals||[]).find(x=>x.id===id):null,ny=new Date(TODAY).getUTCFullYear();
-  if(id&&!g)return;
-  $('#sheet').hidden=false;
-  $('#sh').innerHTML=`<h3>${g?'Edit goal':'Add goal'}</h3>
-  <label class=mut>Goal name</label><input id="gn" placeholder="e.g. House down payment" value="${g?esc(g.name):''}">
-  <label class=mut>Amount needed (₹)</label><input id="ga" type="number" value="${g?g.amount:''}">
-  <label class=mut>Target year</label><input id="gy" type="number" min="${ny}" max="2100" value="${g?g.year:ny+1}">
-  <p class="mut">${g?'Changing the amount or the year takes a fresh starting estimate (baseline) from today. Renaming keeps the old one.':'Today’s average investment and maturing bonds are saved as the starting estimate for this goal.'}</p>
-  <div class="row" style="margin-top:16px"><button class="ghost" onclick="$('#sheet').hidden=true">Cancel</button><button id="gs" onclick="saveGoal('${g?g.id:''}')">Save goal</button></div>`}
-async function saveGoal(id){
-  const v=i=>$('#'+i).value.trim(),goal={id,name:v('gn'),amount:+v('ga'),year:+v('gy')};
-  if(!goal.name||!(goal.amount>0)||!(goal.year>=2000&&goal.year<=2100)){toast('Enter a name, amount and target year');return}
-  const old=id?(S.data.goals||[]).find(x=>x.id===id):null;
-  if(!old||old.amount!==goal.amount||old.year!==goal.year||!old.baseDate)goal.base=snapshot(goal.year,goal.amount,id||null);
-  $('#gs').disabled=true;
-  try{setData(await api('saveGoal',{goal}));$('#sheet').hidden=true;toast('Goal saved')}catch(e){toast(e.message);$('#gs').disabled=false}}
-async function lockBase(id){
-  const g=(S.data.goals||[]).find(x=>x.id===id);if(!g)return;
-  if(g.baseDate&&!confirm('Restart the comparison from today? The current starting estimate will be replaced.'))return;
-  try{setData(await api('saveGoal',{goal:{id:g.id,name:g.name,amount:g.amount,year:g.year,base:snapshot(g.year,g.amount,g.id)}}));toast('Baseline saved')}catch(e){toast(e.message)}}
-async function delGoal(id){if(!confirm('Delete this goal?'))return;try{setData(await api('delGoal',{id}))}catch(e){toast(e.message)}}
-
-function vTx(){
-  const rl={};S.B.A.forEach(a=>Object.assign(rl,a.rl));
-  $('#view').innerHTML=`<div class="row" style="margin:12px 0;justify-content:flex-start"><button onclick="openBuy()">Add / buy bond</button><button class="ghost" onclick="openSell()">Sell bond</button></div>`+
-  [...S.data.tx].sort((a,b)=>a.date<b.date?1:-1).map(t=>{const b=S.data.bonds.find(x=>x.isin===t.isin&&x.dealDate===t.positionDate)||{name:t.isin};
-    return `<div class="card" style="margin-bottom:8px"><div class="row"><b>${esc(b.name)} · ${fd(UTC(t.positionDate))}</b><span>${f0(t.amount)}</span></div><div class="row mut"><span>${fd(UTC(t.date))} · ${t.type} ${t.units} units${t.note?' · '+esc(t.note):''}</span><button class="ghost" onclick="delTx('${t.id}')">Delete</button></div>${t.type==='SELL'?`<div class="${(rl[t.id]||0)<0?'bad':'ok'}">Realized ${f0(rl[t.id]||0)}</div>`:''}</div>`}).join('');
-}
-function openBuy(){$('#sheet').hidden=false;
-  $('#sh').innerHTML=`<h3>Add / buy bond</h3><select id=bs onchange="$('#nb').hidden=this.value!=='new'"><option value=new>New bond position…</option>${S.data.bonds.map(b=>`<option value="${b.isin}|${b.dealDate}">${esc(b.name)} (${b.isin}) · ${fd(UTC(b.dealDate))}</option>`).join('')}</select>
-  <div id=nb><input id=ni placeholder="ISIN (12 characters)"><input id=nn placeholder="Bond name"><input id=nf type=number placeholder="Face value per unit"><input id=nc type=number step=any placeholder="Coupon %"><input id=ny type=number step=any placeholder="YTM %">
-  <label class=mut>Maturity date</label><input id=nm type=date><input id=np type=number placeholder="Payment day (31 = month end)"><input id=nt type=number value=10 placeholder="TDS %"><select id=nsec><option value="1">Secured</option><option value="0">Unsecured</option></select></div>
-  <label class=mut>Purchase date</label><input id=bd type=date value="${ISO(TODAY)}"><input id=bu type=number step=any placeholder="Units"><input id=ba type=number step=any placeholder="Total amount paid (₹)"><input id=bn placeholder="Note (optional)">
-  <div class="row" style="margin-top:16px"><button class="ghost" onclick="$('#sheet').hidden=true">Cancel</button><button id=go onclick="saveBuy()">Save position</button></div>`}
-async function saveBuy(){const v=id=>$('#'+id).value.trim(),nw=v('bs')==='new',selected=v('bs'),[isn,positionDate]=nw?[v('ni').toUpperCase(),v('bd')]:selected.split('|');
-  const bond=nw?{isin:isn,dealDate:positionDate,name:v('nn'),face:+v('nf'),coupon:+v('nc'),ytm:+v('ny'),maturity:v('nm'),payday:+v('np'),tds:+v('nt'),secured:+v('nsec')}:null;
-  $('#go').disabled=true;try{setData(await api('addTx',{bond,tx:{date:v('bd'),positionDate,isin:isn,type:'BUY',units:+v('bu'),amount:+v('ba'),note:v('bn')}}));$('#sheet').hidden=true;toast('Saved')}catch(e){toast(e.message);$('#go').disabled=false}}
-function openSell(){const H=S.B.A.filter(a=>a.u>0);$('#sheet').hidden=false;
-  $('#sh').innerHTML=`<h3>Sell bond</h3><select id=ss onchange=sg()>${H.map(a=>`<option value="${a.b.isin}|${a.b.dealDate}">${esc(a.b.name)} (${a.b.isin}) · ${fd(UTC(a.b.dealDate))} · ${a.u} units</option>`).join('')}</select>
-  <label class=mut>Sale date</label><input id=sd type=date value="${ISO(TODAY)}"><input id=su type=number step=any placeholder="Units sold" oninput=sg()><input id=sa type=number step=any placeholder="Total sale proceeds (₹)" oninput=sg()><input id=sn placeholder="Note (optional)">
-  <div id=sgh class=mut style="min-height:20px"></div><div class="row" style="margin-top:16px"><button class="ghost" onclick="$('#sheet').hidden=true">Cancel</button><button id=go onclick="saveSell()">Record sale</button></div>`}
-function sg(){const [isin,dealDate]=$('#ss').value.split('|'),a=S.B.A.find(x=>x.b.isin===isin&&x.b.dealDate===dealDate),u=+$('#su').value||0,p=+$('#sa').value||0;$('#sgh').textContent=a&&u?`Average cost ${f0(a.cost/a.u)} per unit. Realized ${f0(p-a.cost/a.u*u)}`:''}
-async function saveSell(){const v=id=>$('#'+id).value.trim(),[isin,positionDate]=v('ss').split('|');$('#go').disabled=true;
-  try{setData(await api('addTx',{tx:{date:v('sd'),positionDate,isin,type:'SELL',units:+v('su'),amount:+v('sa'),note:v('sn')}}));$('#sheet').hidden=true;toast('Sale recorded')}catch(e){toast(e.message);$('#go').disabled=false}}
-async function delTx(id){if(!confirm('Delete this transaction?'))return;try{setData(await api('delTx',{id}))}catch(e){toast(e.message)}}
-
-draw();gInit();if(S.token)load();
+/* ---- start ---- */
+window.addEventListener('hashchange',route);
+gate();renderNav();gInit();
+discover().catch(()=>{}).finally(()=>{loaded=true;renderNav();if(fresh())route()});
 </script></body></html>
