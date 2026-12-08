@@ -8,16 +8,15 @@
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 main{max-width:760px;margin:0 auto;padding:14px 14px 90px}
-button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled,select:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .mut{color:var(--mut);font-size:13px}.ok{color:#17673F}.bad{color:var(--bad)}
 .btn{border:1px solid var(--line);background:var(--card);padding:7px 12px;border-radius:8px;font-weight:600}
-.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}.btn.sm{padding:5px 10px;font-size:13px}
 h1{font-size:20px;margin:0}
 .tabs{display:flex;gap:4px;background:var(--card);padding:4px;border-radius:var(--r);border:1px solid var(--line);margin:10px 0 12px}
-.tabs button{flex:1;border:0;background:none;padding:8px;border-radius:7px;font-weight:600;color:var(--mut)}
-.tabs button.on{background:var(--acc);color:#fff}
+.tabs button{flex:1;border:0;background:none;padding:8px;border-radius:7px;font-weight:600;color:var(--mut)}.tabs button.on{background:var(--acc);color:#fff}
 .nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.nav b{font-size:17px}
 .ledger{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
 .big{font-size:30px;font-weight:700;letter-spacing:-.02em}.big small{font-size:14px;font-weight:500;color:var(--mut);letter-spacing:0}
@@ -27,6 +26,8 @@ h1{font-size:20px;margin:0}
 .item{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:11px 12px;margin-bottom:8px;border-left:5px solid var(--c,#999)}
 .item.un{border-top-style:dashed;border-right-style:dashed;border-bottom-style:dashed}
 .item .t{font-weight:600}
+.item .d{color:var(--mut);font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{display:flex;gap:6px;align-items:center;margin-top:8px}.meta select{flex:1;padding:6px 8px;font-size:13px}
 .acts{display:flex;gap:6px;margin-top:9px}
 .acts button{flex:1;border:1px solid var(--line);background:#F7F9FA;padding:8px 4px;border-radius:8px;font-weight:600}
 .acts .on.done{background:#DDF3E7;border-color:#2E9E62;color:#17673F}
@@ -36,21 +37,21 @@ h1{font-size:20px;margin:0}
 .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .sum div{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px}.sum b{display:block;font-size:22px}.sum span{color:var(--mut);font-size:13px}
 .seg{display:flex;gap:4px;margin-bottom:10px}
-.seg button{flex:1;padding:7px;border:1px solid var(--line);background:var(--card);border-radius:8px;font-weight:600}
-.seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.seg button{flex:1;padding:7px;border:1px solid var(--line);background:var(--card);border-radius:8px;font-weight:600}.seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .area{margin-bottom:12px}.area .h{display:flex;justify-content:space-between;font-weight:600;margin-bottom:4px}.area .h span{color:var(--mut);font-weight:500;font-size:13px}
 .track{position:relative;height:12px;background:#E6EAEE;border-radius:6px}.track i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
 .track u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);text-decoration:none}
-.days{display:flex;align-items:flex-end;gap:3px;height:90px;margin:6px 0 4px}
-.days div{flex:1;background:var(--acc);border-radius:3px 3px 0 0;min-height:3px}.days div.z{background:#CBD3DA}
+.days{display:flex;align-items:flex-end;gap:3px;height:90px;margin:6px 0 4px}.days div{flex:1;background:var(--acc);border-radius:3px 3px 0 0;min-height:3px}.days div.z{background:#CBD3DA}
 .dl{display:flex;gap:3px;font-size:11px;color:var(--mut)}.dl span{flex:1;text-align:center;overflow:hidden}
-dialog{border:0;border-radius:14px;padding:18px;width:min(420px,92vw);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+dialog{border:0;border-radius:14px;padding:18px;width:min(440px,94vw);max-height:92vh;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 dialog::backdrop{background:rgba(22,32,42,.45)}
 label{display:block;font-weight:600;font-size:13px;margin:10px 0 4px}
-input,select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff}
+textarea{resize:vertical}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tg{display:grid;grid-template-columns:auto 1fr 90px;gap:8px;align-items:center;margin-top:8px}.tg input[type=checkbox]{width:18px;height:18px}
 .fab{position:fixed;right:18px;bottom:18px;width:54px;height:54px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:28px;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:5}
-#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 14px;border-radius:8px;z-index:100}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 14px;border-radius:8px;z-index:100;max-width:90vw}
 .errbox{background:#F6DEDB;color:var(--bad);padding:10px 12px;border-radius:var(--r);margin-bottom:10px}
 </style></head><body><main>
 <section id="login" hidden>
@@ -62,47 +63,51 @@ input,select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8
 </section>
 <section id="app" hidden>
   <div class="row"><h1>Day Ledger</h1>
-    <div class="row"><button class="btn" id="sync" onclick="syncCal()">Sync calendar</button><button class="btn" onclick="logout()">Log out</button></div></div>
+    <div class="row"><button class="btn" id="sync" onclick="syncCal()">Sync calendars</button><button class="btn" onclick="logout()">Log out</button></div></div>
   <div class="tabs"><button id="tt" onclick="S.tab='today';draw()">Today</button><button id="tr" onclick="S.tab='review';draw()">Review</button></div>
   <div id="msg"></div>
   <div id="view"></div>
 </section></main>
-<button class="fab" id="add" aria-label="Add entry" onclick="openAdd()" hidden>+</button>
+<button class="fab" id="add" aria-label="New event" onclick="openEv('')" hidden>+</button>
 <div id="toast" hidden></div>
 
-<dialog id="addDlg">
-  <b>Add to calendar and ledger</b>
-  <label for="aTitle">What</label><input id="aTitle" placeholder="Practice speaking">
-  <label for="aArea">Area</label><select id="aArea"></select>
-  <div class="two"><div><label for="aDate">Date</label><input id="aDate" type="date"></div><div><label for="aStart">Start</label><input id="aStart" type="time" value="19:00"></div></div>
-  <div class="two"><div><label for="aMin">Minutes</label><input id="aMin" type="number" value="30" min="5" step="5"></div><div><label for="aRem">Reminder (min before)</label><input id="aRem" type="number" value="30" min="0"></div></div>
-  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" onclick="$('#addDlg').close()">Cancel</button><button class="btn pri" id="aSave" onclick="saveAdd()">Add entry</button></div>
+<dialog id="evDlg">
+  <b id="evHead">New event</b>
+  <label for="eTitle">Title</label><input id="eTitle" placeholder="Add title">
+  <label for="eCal">Calendar</label><select id="eCal"></select>
+  <div class="two"><div><label for="eSD">Start date</label><input id="eSD" type="date" onchange="startMoved()"></div><div><label for="eST">Start time</label><input id="eST" type="time" onchange="startMoved()"></div></div>
+  <div class="two"><div><label for="eED">End date</label><input id="eED" type="date" onchange="endMoved()"></div><div><label for="eET">End time</label><input id="eET" type="time" onchange="endMoved()"></div></div>
+  <label for="eDesc">Description</label><textarea id="eDesc" rows="3" placeholder="Add description"></textarea>
+  <label for="eRem">Notification (minutes before)</label><input id="eRem" type="number" min="0" step="5">
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" onclick="$('#evDlg').close()">Cancel</button><button class="btn pri" id="eSave" onclick="saveEv()">Save</button></div>
 </dialog>
 <dialog id="tgtDlg">
-  <b>Weekly hour targets</b><div id="tgtBody"></div>
-  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" onclick="$('#tgtDlg').close()">Cancel</button><button class="btn pri" onclick="saveTargets()">Save targets</button></div>
+  <b>Calendars and weekly targets</b>
+  <p class="mut">Every calendar you can edit is a category. Untick one to leave it out of the ledger.</p>
+  <div id="tgtBody"></div>
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" onclick="$('#tgtDlg').close()">Cancel</button><button class="btn pri" onclick="saveCals()">Save</button></div>
 </dialog>
 
 <script>
-const API='https://script.google.com/macros/s/AKfycbxXErcOZ72hv79Qf6kjvjhl86PzJ7iUHVF8UmFIAZPaE2Bq1dc4cAojVYtBzOS9dq8f/exec';
+const API='PASTE_APPS_SCRIPT_WEB_APP_URL';
 const CLIENT_ID='928475983741-gfgqdluppabivs27gujlcvuga68crlml.apps.googleusercontent.com';
-const AREAS=[['office','Office','#3B6FD4'],['house','Housework','#D9822B'],['household','Household','#8A6BC9'],['learn','Learning','#0E9F6E'],['mom','Mom','#D6457A'],['wife','Wife','#B8901A']];
-const A={};AREAS.forEach(([k,l,c])=>A[k]={label:l,color:c});A.other={label:'Other',color:'#7A8794'};
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pad=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pad=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,hm=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)},addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
-const hrs=n=>String(Math.round(n*10)/10),TODAY=ymd(new Date());
+const dt=(d,t)=>new Date(`${d}T${t||'00:00'}:00`),hrs=n=>String(Math.round(n*10)/10),TODAY=ymd(new Date());
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 
-let S={tab:'today',day:TODAY,period:'week',offset:0,token:localStorage.getItem('hl_token')||'',user:localStorage.getItem('hl_user')||'',data:lsGet('hl_cache',null)};
+let S={tab:'today',day:TODAY,period:'week',offset:0,editKey:'',dur:30,lastCal:'',token:localStorage.getItem('hl_token')||'',user:localStorage.getItem('hl_user')||'',data:lsGet('hl_cache',null)};
+let CM={};
 
 async function api(action,d={}){let j;
   try{const r=await fetch(API,{method:'POST',body:JSON.stringify({action,token:S.token,...d})});j=await r.json()}catch(e){throw new Error('Network / Apps Script error.')}
   if(j.error==='AUTH'){logout();throw new Error('Session expired.')}
   if(j.error)throw new Error(j.error);return j}
-function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2400)}
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2800)}
 function showErr(e){$('#msg').innerHTML=e?`<div class="errbox">${esc(e.message||e)}</div>`:''}
-function setData(j){S.data={events:j.events,targets:j.targets};try{localStorage.setItem('hl_cache',JSON.stringify(S.data))}catch(e){}draw()}
+const save=()=>{try{localStorage.setItem('hl_cache',JSON.stringify(S.data))}catch(e){}};
+function setData(j){S.data={events:j.events,calendars:j.calendars};save();draw()}
 async function load(){try{showErr(null);setData(await api('data'))}catch(e){showErr(e)}}
 
 // ---- Google sign-in (the hub calls gLogin with the Google credential) ----
@@ -113,16 +118,20 @@ function gInit(){
   google.accounts.id.initialize({client_id:CLIENT_ID,callback:gLogin});
   google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',width:280});
 }
-function logout(){['hl_token','hl_user','hl_cache'].forEach(k=>localStorage.removeItem(k));S={tab:'today',day:TODAY,period:'week',offset:0,token:'',user:'',data:null};draw()}
+function logout(){['hl_token','hl_user','hl_cache'].forEach(k=>localStorage.removeItem(k));S={...S,tab:'today',day:TODAY,token:'',user:'',data:null};draw()}
 
-// ---- helpers ----
-const EV=()=>(S.data&&S.data.events)||[];
+// ---- calendars are the categories ----
+const cal=id=>CM[id]||{id,name:'Other calendar',color:'#7A8794',hoursPerWeek:0,tracked:true};
+const CALS=()=>((S.data&&S.data.calendars)||[]);
+const TRACKED=()=>CALS().filter(c=>c.tracked);
+const EV=()=>((S.data&&S.data.events)||[]).filter(e=>!CM[e.calId]||CM[e.calId].tracked);
 const evs=(f,t)=>EV().filter(e=>e.date>=f&&e.date<=t);
 const credit=e=>e.hours*(e.status==='done'?1:e.status==='partial'?.5:0);
-const isPast=e=>e.date<TODAY||(e.date===TODAY&&e.end<=new Date().toTimeString().slice(0,5));
+const isPast=e=>e.endDate<TODAY||(e.endDate===TODAY&&e.end<=hm(new Date()));
 const finished=e=>e.status==='done'||e.status==='partial';
 
 function draw(){
+  CM={};CALS().forEach(c=>CM[c.id]=c);
   if(!S.token){$('#login').hidden=false;$('#app').hidden=true;$('#add').hidden=true;return}
   $('#login').hidden=true;$('#app').hidden=false;$('#add').hidden=false;
   $('#tt').className=S.tab==='today'?'on':'';$('#tr').className=S.tab==='review'?'on':'';
@@ -133,31 +142,71 @@ function draw(){
 // ---- Today ----
 function vToday(){
   const list=evs(S.day,S.day),planned=list.reduce((a,e)=>a+e.hours,0),done=list.reduce((a,e)=>a+credit(e),0),n=list.filter(finished).length;
-  const by={};list.forEach(e=>by[e.area]=(by[e.area]||0)+credit(e));
+  const by={};list.forEach(e=>by[e.calId]=(by[e.calId]||0)+credit(e));
   const ks=Object.keys(by).filter(k=>by[k]>0);
-  const seg=ks.map(k=>`<i style="width:${planned?by[k]/planned*100:0}%;background:${(A[k]||A.other).color}"></i>`).join('');
-  const legend=ks.map(k=>`<span><span class="dot" style="background:${(A[k]||A.other).color}"></span>${esc((A[k]||A.other).label)} ${hrs(by[k])}h</span>`).join('');
+  const seg=ks.map(k=>`<i style="width:${planned?by[k]/planned*100:0}%;background:${cal(k).color}"></i>`).join('');
+  const legend=ks.map(k=>`<span><span class="dot" style="background:${cal(k).color}"></span>${esc(cal(k).name)} ${hrs(by[k])}h</span>`).join('');
   const un=list.filter(e=>e.status==='pending'&&isPast(e));
   const label=S.day===TODAY?'Today':parse(S.day).toLocaleDateString(undefined,{weekday:'long'});
   $('#view').innerHTML=`<div class="nav"><button class="btn" onclick="goDay(-1)" aria-label="Previous day">‹</button><b>${label}, ${parse(S.day).toLocaleDateString(undefined,{day:'numeric',month:'short'})}</b><button class="btn" onclick="goDay(1)" aria-label="Next day">›</button></div>
   <div class="ledger"><div class="big">${hrs(done)} h <small>done of ${hrs(planned)} h planned · ${n} of ${list.length} things</small></div><div class="bar">${seg}</div><div class="legend">${legend||'Nothing marked done yet'}</div></div>
   ${un.length?`<button class="btn" style="width:100%;margin-bottom:10px" onclick="allDone()">Mark ${un.length} past unmarked as done</button>`:''}
-  ${list.length?list.map(item).join(''):'<div class="empty">No calendar events this day. Sync the calendar or add an entry with +.</div>'}`;
+  ${list.length?list.map(item).join(''):'<div class="empty">No events this day. Tap + to create one, or sync your calendars.</div>'}`;
 }
 function item(e){
-  const a=A[e.area]||A.other,u=e.status==='pending'&&isPast(e);
-  const b=(s,t)=>`<button class="${s} ${e.status===s?'on':''}" onclick="setSt('${esc(e.key)}','${s}')">${t}</button>`;
-  return `<div class="item ${u?'un':''}" style="--c:${a.color}"><div class="row"><span class="t">${esc(e.title)}</span><span class="mut">${e.start}–${e.end}</span></div>
-  <div class="mut">${esc(a.label)} · ${hrs(e.hours)} h${u?' · not marked yet':''}</div><div class="acts">${b('done','Done')}${b('partial','Partly')}${b('skipped','Skipped')}</div></div>`}
+  const c=cal(e.calId),u=e.status==='pending'&&isPast(e);
+  const opts=TRACKED().slice();if(!opts.some(x=>x.id===e.calId))opts.push(c);
+  const b=(s,t)=>`<button class="${s} ${e.status===s?'on':''}" data-k="${esc(e.key)}" onclick="setSt(this.dataset.k,'${s}')">${t}</button>`;
+  const span=e.endDate!==e.date?`${e.start} – ${e.endDate.slice(5)} ${e.end}`:`${e.start}–${e.end}`;
+  return `<div class="item ${u?'un':''}" style="--c:${c.color}"><div class="row"><span class="t">${esc(e.title)}</span><span class="mut">${span}</span></div>
+  ${e.desc?`<div class="d">${esc(e.desc.split('\n')[0])}</div>`:''}
+  <div class="mut" style="margin-top:2px">${hrs(e.hours)} h${u?' · not marked yet':''}</div>
+  <div class="meta"><select data-k="${esc(e.key)}" onchange="moveSel(this)" aria-label="Calendar">${opts.map(o=>`<option value="${esc(o.id)}" ${o.id===e.calId?'selected':''}>${esc(o.name)}</option>`).join('')}</select><button class="btn sm" data-k="${esc(e.key)}" onclick="openEv(this.dataset.k)">Edit</button></div>
+  <div class="acts">${b('done','Done')}${b('partial','Partly')}${b('skipped','Skipped')}</div></div>`}
 function goDay(n){S.day=addDays(S.day,n);draw()}
 async function setSt(key,st){
-  const e=EV().find(x=>x.key===key);if(!e)return;
+  const e=((S.data&&S.data.events)||[]).find(x=>x.key===key);if(!e)return;
   const prev=e.status,next=prev===st?'pending':st;e.status=next;draw();
-  try{await api('setStatus',{key,status:next});localStorage.setItem('hl_cache',JSON.stringify(S.data))}catch(err){e.status=prev;draw();showErr(err)}}
+  try{await api('setStatus',{key,status:next});save()}catch(err){e.status=prev;draw();showErr(err)}}
 async function allDone(){
-  const keys=evs(S.day,S.day).filter(e=>e.status==='pending'&&isPast(e)).map(e=>e.key);
-  keys.forEach(k=>EV().find(e=>e.key===k).status='done');draw();
-  try{await api('bulkStatus',{keys,status:'done'});toast('Marked as done');localStorage.setItem('hl_cache',JSON.stringify(S.data))}catch(e){showErr(e);load()}}
+  const list=evs(S.day,S.day).filter(e=>e.status==='pending'&&isPast(e)),keys=list.map(e=>e.key);
+  list.forEach(e=>e.status='done');draw();
+  try{await api('bulkStatus',{keys,status:'done'});save();toast('Marked as done')}catch(e){showErr(e);load()}}
+async function moveSel(sel){
+  const id=sel.value;sel.disabled=true;
+  try{setData(await api('moveEvent',{key:sel.dataset.k,calId:id}));toast('Moved to '+cal(id).name)}catch(e){showErr(e);draw()}}
+
+// ---- Create / edit event (same fields as Google Calendar) ----
+function fillCals(sel){$('#eCal').innerHTML=CALS().filter(c=>c.tracked||c.id===sel).map(c=>`<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>${esc(c.name)}</option>`).join('')}
+function openEv(key){
+  S.editKey=key||'';
+  const e=key?((S.data.events||[]).find(x=>x.key===key)):null;
+  if(key&&!e)return;
+  $('#evHead').textContent=e?'Edit event':'New event';$('#eSave').textContent=e?'Save changes':'Create event';
+  if(e){
+    fillCals(e.calId);$('#eTitle').value=e.title;$('#eDesc').value=e.desc||'';
+    $('#eSD').value=e.date;$('#eST').value=e.start;$('#eED').value=e.endDate;$('#eET').value=e.end;
+    $('#eRem').value='';$('#eRem').placeholder='Leave blank to keep as is';S.dur=Math.max(5,Math.round(e.hours*60));
+  }else{
+    fillCals(S.lastCal||(TRACKED()[0]||{}).id);$('#eTitle').value='';$('#eDesc').value='';
+    let s;if(S.day===TODAY){s=new Date();s.setMinutes(s.getMinutes()<30?30:60,0,0)}else s=dt(S.day,'09:00');
+    S.dur=30;$('#eSD').value=ymd(s);$('#eST').value=hm(s);$('#eRem').value='30';$('#eRem').placeholder='';endFromStart();
+  }
+  $('#evDlg').showModal()}
+function endFromStart(){const s=dt($('#eSD').value,$('#eST').value);if(isNaN(s))return;const e=new Date(s.getTime()+S.dur*60000);$('#eED').value=ymd(e);$('#eET').value=hm(e)}
+function startMoved(){endFromStart()}
+function endMoved(){const s=dt($('#eSD').value,$('#eST').value),e=dt($('#eED').value,$('#eET').value);if(!isNaN(s)&&!isNaN(e)&&e>s)S.dur=Math.round((e-s)/60000)}
+async function saveEv(){
+  const p={title:$('#eTitle').value.trim(),description:$('#eDesc').value,calId:$('#eCal').value,sDate:$('#eSD').value,sTime:$('#eST').value,eDate:$('#eED').value,eTime:$('#eET').value,reminder:$('#eRem').value};
+  if(!p.title){toast('Add a title');return}
+  if(dt(p.eDate,p.eTime)<=dt(p.sDate,p.sTime)){toast('The end must be after the start');return}
+  $('#eSave').disabled=true;
+  try{
+    const j=S.editKey?await api('updateEvent',{key:S.editKey,...p}):await api('createEvent',p);
+    S.lastCal=p.calId;if(!S.editKey){S.day=p.sDate;S.tab='today'}
+    $('#evDlg').close();setData(j);toast(S.editKey?'Event updated':'Event created in Google Calendar')}
+  catch(e){showErr(e);$('#evDlg').close()}
+  $('#eSave').disabled=false}
 
 // ---- Review ----
 function range(){
@@ -167,15 +216,15 @@ function range(){
   const y=t.getFullYear()+S.offset;return[`${y}-01-01`,`${y}-12-31`,365]}
 function streak(){let d=TODAY,n=0;const has=x=>evs(x,x).some(finished);if(!has(d))d=addDays(d,-1);while(has(d)){n++;d=addDays(d,-1)}return n}
 function vReview(){
-  const[from,to,nd]=range(),list=evs(from,to),T=S.data.targets||{};
+  const[from,to,nd]=range(),list=evs(from,to);
   const counted=list.filter(e=>e.status!=='pending'||isPast(e)),nDone=list.filter(finished).length;
   const rate=counted.length?Math.round(counted.filter(finished).length/counted.length*100):0,total=list.reduce((a,e)=>a+credit(e),0);
-  const by={};list.forEach(e=>by[e.area]=(by[e.area]||0)+credit(e));
-  const keys=[...AREAS.map(a=>a[0]),'other'].filter(k=>k!=='other'||by.other);
-  const mx=Math.max(1,...keys.map(k=>Math.max(by[k]||0,(T[k]||0)*nd/7)));
-  const rows=keys.map(k=>{const got=by[k]||0,tg=(T[k]||0)*nd/7,a=A[k];
-    return `<div class="area"><div class="h"><span style="color:var(--ink)"><span class="dot" style="background:${a.color}"></span>${a.label}</span><span>${hrs(got)} h${tg?` of ${hrs(tg)} h target`:''}</span></div>
-    <div class="track"><i style="width:${got/mx*100}%;background:${a.color}"></i>${tg?`<u style="left:${Math.min(100,tg/mx*100)}%"></u>`:''}</div></div>`}).join('');
+  const by={};list.forEach(e=>by[e.calId]=(by[e.calId]||0)+credit(e));
+  const ids=TRACKED().map(c=>c.id);Object.keys(by).forEach(k=>{if(by[k]>0&&!ids.includes(k))ids.push(k)});
+  const mx=Math.max(1,...ids.map(k=>Math.max(by[k]||0,cal(k).hoursPerWeek*nd/7)));
+  const rows=ids.map(k=>{const c=cal(k),got=by[k]||0,tg=(c.hoursPerWeek||0)*nd/7;
+    return `<div class="area"><div class="h"><span style="color:var(--ink)"><span class="dot" style="background:${c.color}"></span>${esc(c.name)}</span><span>${hrs(got)} h${tg?` of ${hrs(tg)} h target`:''}</span></div>
+    <div class="track"><i style="width:${got/mx*100}%;background:${c.color}"></i>${tg?`<u style="left:${Math.min(100,tg/mx*100)}%"></u>`:''}</div></div>`}).join('');
   let cols=[];
   if(S.period==='year'){const y=from.slice(0,4);for(let m=0;m<12;m++){const p=`${y}-${pad(m+1)}`;cols.push(['JFMAMJJASOND'[m],list.filter(e=>e.date.startsWith(p)).reduce((a,e)=>a+credit(e),0)])}}
   else for(let i=0;i<nd;i++){const d=addDays(from,i);cols.push([S.period==='week'?parse(d).toLocaleDateString(undefined,{weekday:'short'}).slice(0,2):String(i+1),list.filter(e=>e.date===d).reduce((a,e)=>a+credit(e),0)])}
@@ -188,30 +237,20 @@ function vReview(){
   <div class="nav"><button class="btn" onclick="S.offset--;draw()" aria-label="Earlier">‹</button><b>${title}</b><button class="btn" onclick="S.offset++;draw()" ${S.offset>=0?'disabled':''} aria-label="Later">›</button></div>
   <div class="sum"><div><b>${hrs(total)} h</b><span>done</span></div><div><b>${nDone}</b><span>things done</span></div><div><b>${rate}%</b><span>of marked or past</span></div></div>
   <div class="ledger"><b>Hours done per ${S.period==='year'?'month':'day'}</b><div class="days">${bars}</div><div class="dl">${lbl}</div><div class="mut" style="margin-top:8px">Current streak: ${st} day${st===1?'':'s'} with something done</div></div>
-  <div class="ledger"><div class="row" style="margin-bottom:10px"><b>Where the time went</b><button class="btn" onclick="openTargets()">Set targets</button></div>${rows}</div>`;
+  <div class="ledger"><div class="row" style="margin-bottom:10px"><b>Where the time went</b><button class="btn" onclick="openCals()">Calendars and targets</button></div>${rows||'<div class="empty">No calendars yet. Tap Sync calendars.</div>'}</div>`;
 }
+function openCals(){
+  $('#tgtBody').innerHTML=CALS().map((c,i)=>`<div class="tg"><input type="checkbox" id="ct${i}" ${c.tracked?'checked':''} aria-label="Track ${esc(c.name)}"><label for="ct${i}" style="margin:0"><span class="dot" style="background:${c.color}"></span>${esc(c.name)}</label><input type="number" id="ch${i}" min="0" step="0.5" value="${c.hoursPerWeek}" aria-label="Hours per week for ${esc(c.name)}"></div>`).join('')||'<p class="mut">No calendars found. Sync first.</p>';
+  $('#tgtDlg').showModal()}
+async function saveCals(){
+  const list=CALS().map((c,i)=>({id:c.id,tracked:$('#ct'+i).checked,hoursPerWeek:Number($('#ch'+i).value)||0}));
+  try{const j=await api('setCalendars',{calendars:list});S.data.calendars=j.calendars;save();$('#tgtDlg').close();toast('Saved');draw()}catch(e){showErr(e)}}
 
-// ---- Actions ----
+// ---- Sync ----
 async function syncCal(){
   $('#sync').disabled=true;
   try{const j=await api('sync');setData(j);toast(`Synced: ${j.synced.added} new, ${j.synced.updated} updated`)}catch(e){showErr(e)}
   $('#sync').disabled=false}
-$('#aArea').innerHTML=AREAS.map(a=>`<option value="${a[0]}">${a[1]}</option>`).join('');
-function openAdd(){$('#aDate').value=S.day;$('#addDlg').showModal()}
-async function saveAdd(){
-  const title=$('#aTitle').value.trim();if(!title){toast('Enter what you will do');return}
-  $('#aSave').disabled=true;
-  try{const j=await api('add',{title,area:$('#aArea').value,date:$('#aDate').value,start:$('#aStart').value,minutes:$('#aMin').value,reminder:$('#aRem').value});
-    S.day=$('#aDate').value;S.tab='today';$('#addDlg').close();$('#aTitle').value='';setData(j);toast('Added to calendar')}
-  catch(e){showErr(e);$('#addDlg').close()}
-  $('#aSave').disabled=false}
-function openTargets(){
-  const T=S.data.targets||{};
-  $('#tgtBody').innerHTML=AREAS.map(a=>`<label for="t_${a[0]}">${a[1]} (hours per week)</label><input id="t_${a[0]}" type="number" min="0" step="0.5" value="${T[a[0]]||0}">`).join('');
-  $('#tgtDlg').showModal()}
-async function saveTargets(){
-  const t={};AREAS.forEach(a=>t[a[0]]=Number($('#t_'+a[0]).value)||0);
-  try{const j=await api('setTargets',{targets:t});S.data.targets=j.targets;localStorage.setItem('hl_cache',JSON.stringify(S.data));$('#tgtDlg').close();toast('Targets saved');draw()}catch(e){showErr(e)}}
 
 draw();gInit();if(S.token)load();
 </script></body></html>
