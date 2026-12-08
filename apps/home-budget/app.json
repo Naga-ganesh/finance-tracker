@@ -1,5 +1,16 @@
 {
   "name": "Home Budget",
   "icon": "🏠",
-  "order": 2
+  "order": 2,
+  "auth": "gLogin",
+  "storageKeys": [
+    "hb_token",
+    "hb_user",
+    "hb_role",
+    "hb_cache",
+    "hb_reports_cache"
+  ],
+  "hide": [
+    "[onclick^=logout]"
+  ]
 }
