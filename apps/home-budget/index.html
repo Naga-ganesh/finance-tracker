@@ -1,0 +1,2647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Home Budget Tracker</title>
+  <style>
+    /* ========================================================================
+       DESIGN SYSTEM & THEME TOKENS (ZERO EXTERNAL DEPENDENCIES)
+       ======================================================================== */
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --text-soft: #94a3b8;
+      --primary: #059669;
+      --primary-hover: #047857;
+      --primary-soft: #ecfdf5;
+      --primary-border: #a7f3d0;
+      --danger: #e11d48;
+      --danger-soft: #fff1f2;
+      --danger-border: #fecdd3;
+      --dark: #0f172a;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 20px 40px -10px rgba(15, 23, 42, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Layout Shell */
+    .app-shell {
+      max-width: 780px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Toast Notifications */
+    .toast-wrap {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      width: calc(100% - 32px);
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      animation: fadeSlideDown 0.2s ease forwards;
+      pointer-events: auto;
+    }
+
+    .toast-info { background: #1e293b; color: #fff; }
+    .toast-success { background: #065f46; color: #fff; }
+    .toast-error { background: #be123c; color: #fff; }
+
+    /* Login Screen */
+    .login-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 28px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 22px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 14px rgba(5, 150, 105, 0.25);
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .field-group {
+      margin-bottom: 16px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14);
+    }
+
+    .input-pin {
+      letter-spacing: 0.35em;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      background: var(--primary);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      box-shadow: 0 6px 16px rgba(5, 150, 105, 0.22);
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:active { transform: scale(0.99); }
+
+    .config-hint {
+      margin-top: 16px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 12px;
+      text-align: center;
+      font-weight: 500;
+    }
+
+    .config-hint code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+    }
+
+    /* Sticky Header & Tabs */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mini-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .topbar-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .topbar-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      transition: background 0.15s;
+    }
+
+    .icon-btn:hover { background: var(--border); }
+    .icon-btn.danger:hover { background: var(--danger-soft); color: var(--danger); }
+
+    .nav-tabs {
+      display: grid;
+      gap: 6px;
+      margin-top: 12px;
+      background: var(--surface-alt);
+      padding: 4px;
+      border-radius: var(--radius-md);
+    }
+
+    .nav-tab {
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: all 0.15s;
+    }
+
+    .nav-tab.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Main Content Area */
+    .main-content {
+      flex: 1;
+      padding: 16px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Overview Banner */
+    .summary-banner {
+      background: var(--dark);
+      color: #fff;
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .summary-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .summary-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+    }
+
+    .summary-headline {
+      margin-top: 6px;
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .summary-big {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .text-mint { color: #34d399; }
+    .text-coral { color: #fb7185; }
+
+    .summary-sub {
+      font-size: 13px;
+      color: #cbd5e1;
+      font-weight: 500;
+    }
+
+    .day-pill {
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.12);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .progress-track {
+      margin-top: 14px;
+      height: 10px;
+      width: 100%;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .progress-track-dark { background: #1e293b; }
+    .progress-track-light { background: var(--surface-alt); }
+
+    .progress-fill {
+      height: 100%;
+      transition: width 0.35s ease;
+    }
+
+    /* Category Grid & Cards */
+    .cat-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 620px) {
+      .cat-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .cat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.15s;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .cat-card:hover {
+      box-shadow: var(--shadow-md);
+    }
+
+    .cat-card:active {
+      transform: scale(0.99);
+    }
+
+    .cat-card.over-budget {
+      border-color: var(--danger-border);
+    }
+
+    /* Top color bar showing category color + borrowed donor color segments */
+    .cat-top-line {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+      display: flex;
+    }
+
+    .cat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 4px;
+    }
+
+    .cat-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .cat-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .cat-name {
+      font-size: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cat-right-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .mode-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+    }
+
+    .mode-gpay {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-color: #bfdbfe;
+    }
+
+    .mode-cash {
+      background: #ecfdf5;
+      color: #047857;
+      border-color: #a7f3d0;
+    }
+
+    .plus-chip {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: var(--surface-alt);
+      color: var(--text);
+      font-weight: 800;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cat-math {
+      margin-top: 12px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .cat-left-val {
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .cat-left-val.is-over { color: var(--danger); }
+
+    .cat-spent-of {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .cat-spent-of strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .borrow-tags {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .borrow-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+    }
+
+    .borrow-tag-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    /* Cards & Sections (Dashboard, Recent, Admin) */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .panel-title {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .panel-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Month Selector Strip */
+    .month-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .month-chip {
+      flex-shrink: 0;
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      text-align: left;
+      transition: all 0.15s;
+    }
+
+    .month-chip.active {
+      background: var(--dark);
+      color: #fff;
+      border-color: var(--dark);
+    }
+
+    .month-chip-m {
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .month-chip-v {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .month-chip.active .month-chip-v {
+      color: #34d399;
+    }
+
+    /* 3-col KPI grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .kpi-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .kpi-val {
+      font-size: 17px;
+      font-weight: 800;
+      margin-top: 3px;
+    }
+
+    /* Daily Bar Chart */
+    .daily-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 76px;
+      padding-top: 12px;
+    }
+
+    .daily-bar-col {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .daily-bar {
+      width: 100%;
+      min-height: 2px;
+      border-radius: 3px 3px 0 0;
+      background: var(--primary);
+      opacity: 0.85;
+    }
+
+    .daily-bar.empty {
+      background: var(--border);
+      opacity: 0.5;
+    }
+
+    /* Member Split */
+    .member-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+    }
+
+    .member-card {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+
+    /* Dashboard Drilldown Rows */
+    .drill-item {
+      border-bottom: 1px solid var(--border);
+      padding: 12px 0;
+    }
+
+    .drill-item:first-child { padding-top: 2px; }
+    .drill-item:last-child { border-bottom: none; padding-bottom: 2px; }
+
+    .drill-btn {
+      width: 100%;
+      text-align: left;
+      display: block;
+    }
+
+    .drill-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .drill-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .count-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      color: var(--text-muted);
+    }
+
+    .drill-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .chevron {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-muted);
+      transition: transform 0.2s;
+    }
+
+    .chevron.open {
+      transform: rotate(180deg);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .drill-entries {
+      margin-top: 10px;
+      padding-left: 12px;
+      border-left: 3px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .entry-row {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Recent List & Filters */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .select-sm {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--surface-alt);
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .seg-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .recent-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .recent-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .del-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+    }
+
+    .del-btn:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    /* Admin Forms */
+    .admin-row {
+      display: grid;
+      grid-template-columns: 1fr 100px 84px 84px 34px;
+      gap: 6px;
+      align-items: center;
+      padding: 8px;
+      border-radius: var(--radius-md);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+
+    @media (max-width: 600px) {
+      .admin-row {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .input-sm {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* Bottom Sheet / Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    @media (min-width: 600px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 16px;
+      }
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border-radius: 26px 26px 0 0;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 22px 20px 28px;
+      box-shadow: var(--shadow-lg);
+      animation: slideUp 0.2s ease forwards;
+    }
+
+    @media (min-width: 600px) {
+      .modal-sheet {
+        border-radius: 26px;
+      }
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--surface-alt);
+      font-weight: 800;
+      font-size: 16px;
+      color: var(--text-muted);
+    }
+
+    /* Payment Method Toggle */
+    .pay-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--surface-alt);
+      padding: 5px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+    }
+
+    .pay-opt {
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+
+    .pay-opt.active-gpay {
+      background: #2563eb;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+
+    .pay-opt.active-cash {
+      background: #059669;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+    }
+
+    /* Borrow Section inside Modal */
+    .borrow-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+
+    .borrow-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .cover-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .donor-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 190px;
+      overflow-y: auto;
+    }
+
+    .donor-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface);
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .donor-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .donor-input {
+      width: 92px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      font-size: 13px;
+      font-weight: 700;
+      text-align: right;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(18px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    @keyframes fadeSlideDown {
+      from { transform: translateY(-10px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Toast Container -->
+  <div id="toastWrap" class="toast-wrap"></div>
+
+  <!-- Main App Container -->
+  <div id="app" class="app-shell"></div>
+
+  <!-- Add Expense Modal -->
+  <div id="expenseModal" class="modal-backdrop" onclick="if(event.target===this) closeExpenseModal()">
+    <div id="expenseModalSheet" class="modal-sheet"></div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="modal-backdrop" onclick="if(event.target===this) closeConfirmModal(false)">
+    <div class="modal-sheet" style="max-width:380px; border-radius:22px;">
+      <h3 id="confirmTitle" style="font-size:17px; font-weight:800; margin-bottom:6px;">Confirm</h3>
+      <p id="confirmMsg" style="font-size:14px; color:var(--text-muted); margin-bottom:18px;">Are you sure?</p>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button class="icon-btn" style="padding:10px 16px;" onclick="closeConfirmModal(false)">Cancel</button>
+        <button class="btn-primary" style="width:auto; padding:10px 18px; background:var(--danger);" onclick="closeConfirmModal(true)">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================================
+    // CONFIGURATION: Paste your deployed Google Apps Script Web App URL (/exec)
+    // ============================================================================
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyTwClROcbjX6TnExE0Bmoov4RpZjXgJr72OYmz32IH0DR7WZ6CGxahVQtq-R41JrF_/exec';
+
+    // Distinct high-contrast color palette for categories & cross-category borrowing
+    const PALETTE = [
+      { hex: '#2563eb', bg: '#eff6ff', text: '#1e40af', border: '#bfdbfe' }, // Blue
+      { hex: '#059669', bg: '#ecfdf5', text: '#065f46', border: '#a7f3d0' }, // Emerald
+      { hex: '#d97706', bg: '#fffbeb', text: '#92400e', border: '#fde68a' }, // Amber
+      { hex: '#9333ea', bg: '#faf5ff', text: '#6b21a8', border: '#e9d5ff' }, // Purple
+      { hex: '#e11d48', bg: '#fff1f2', text: '#9f1239', border: '#fecdd3' }, // Rose
+      { hex: '#0891b2', bg: '#ecfeff', text: '#155e75', border: '#a5f3fc' }, // Cyan
+      { hex: '#ea580c', bg: '#fff7ed', text: '#9a3412', border: '#fed7aa' }, // Orange
+      { hex: '#4f46e5', bg: '#eef2ff', text: '#3730a3', border: '#c7d2fe' }, // Indigo
+      { hex: '#0d9488', bg: '#f0fdfa', text: '#115e59', border: '#99f6e4' }, // Teal
+      { hex: '#c026d3', bg: '#fdf4ff', text: '#86198f', border: '#f5d0fe' }, // Fuchsia
+      { hex: '#65a30d', bg: '#f7fee7', text: '#3f6212', border: '#d9f99d' }, // Lime
+      { hex: '#0284c7', bg: '#f0f9ff', text: '#075985', border: '#bae6fd' }  // Sky
+    ];
+
+    function normKey(s) {
+      return String(s == null ? '' : s).trim().toLowerCase();
+    }
+
+    function getCategoryColor(name) {
+      const str = normKey(name);
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash) + str.charCodeAt(i);
+        hash |= 0;
+      }
+      return PALETTE[Math.abs(hash) % PALETTE.length];
+    }
+
+    // Safe Storage Helpers (Safari Private Mode / Corrupted Storage resilient)
+    function safeGet(key, fallback = '') {
+      try { return localStorage.getItem(key) || fallback; } catch (e) { return fallback; }
+    }
+    function safeSet(key, val) {
+      try { localStorage.setItem(key, val); } catch (e) {}
+    }
+    function safeRemove(key) {
+      try { localStorage.removeItem(key); } catch (e) {}
+    }
+
+    // Global Application State
+    const state = {
+      token: safeGet('hb_token'),
+      user: safeGet('hb_user'),
+      role: safeGet('hb_role'),
+      view: 'items',
+      loading: false,
+      evQueue: [],
+
+      month: '',
+      items: [],
+      recent: [],
+      byUser: {},
+      daily: {},
+      day: 1,
+      dim: 30,
+
+      reportMonth: '',
+      reportData: null,
+      reportCache: {}, // { [YYYY-MM]: reportPayload }
+      expandedCats: {},
+
+      recentFilterCat: 'ALL',
+      recentFilterMode: 'ALL',
+
+      adminUsers: [],
+      adminBudgets: [],
+
+      // Add Expense Modal State
+      modalCat: null,
+      modalAmount: '',
+      modalMode: 'GPay',
+      modalDate: '',
+      modalNote: '',
+      modalBorrows: {} // { [donorItemName]: number }
+    };
+
+    // Hydrate cached state & per-month reports immediately on startup
+    try {
+      const cachedSnap = safeGet('hb_cache');
+      if (cachedSnap && state.token) {
+        const parsed = JSON.parse(cachedSnap);
+        if (parsed && Array.isArray(parsed.items)) {
+          Object.assign(state, {
+            month: parsed.month || '',
+            items: parsed.items || [],
+            recent: parsed.recent || [],
+            byUser: parsed.byUser || {},
+            daily: parsed.daily || {},
+            day: parsed.day || 1,
+            dim: parsed.dim || 30
+          });
+        }
+      }
+      const cachedReports = safeGet('hb_reports_cache');
+      if (cachedReports && state.token) {
+        const parsedReports = JSON.parse(cachedReports);
+        if (parsedReports && typeof parsedReports === 'object') {
+          state.reportCache = parsedReports;
+        }
+      }
+    } catch (e) {}
+
+    function persistReportsCache() {
+      try {
+        // Keep up to 12 most recent months cached in localStorage
+        const keys = Object.keys(state.reportCache).sort().slice(-12);
+        const trimmed = {};
+        keys.forEach(k => { trimmed[k] = state.reportCache[k]; });
+        state.reportCache = trimmed;
+        safeSet('hb_reports_cache', JSON.stringify(trimmed));
+      } catch (e) {}
+    }
+
+    // Currency & String Helpers
+    function fmt(n) {
+      const num = Math.round((Number(n) || 0) * 100) / 100;
+      return '₹' + num.toLocaleString('en-IN');
+    }
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function todayISO() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    // Toast Helper
+    function showToast(msg, type = 'info') {
+      const wrap = document.getElementById('toastWrap');
+      if (!wrap) return;
+      const el = document.createElement('div');
+      el.className = `toast toast-${type}`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s';
+        setTimeout(() => el.remove(), 220);
+      }, 3000);
+    }
+
+    // Custom Confirm Modal (No window.confirm)
+    let confirmResolver = null;
+    function askConfirm(title, msg) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMsg').textContent = msg;
+      document.getElementById('confirmModal').classList.add('open');
+      return new Promise(resolve => { confirmResolver = resolve; });
+    }
+    function closeConfirmModal(result) {
+      document.getElementById('confirmModal').classList.remove('open');
+      if (confirmResolver) {
+        const fn = confirmResolver;
+        confirmResolver = null;
+        fn(result);
+      }
+    }
+
+    // ============================================================================
+    // NOTE METADATA PARSER & ENCODER ([Mode:GPay]/[Mode:Cash] + Borrow Tags)
+    // ============================================================================
+    function parseNoteMeta(rawNote, fallbackMode = 'GPay') {
+      let text = String(rawNote || '');
+      let mode = fallbackMode === 'Cash' ? 'Cash' : 'GPay';
+      const borrows = [];
+
+      // Support both [Mode:GPay]/[Mode:Cash] and legacy [GPay]/[Cash]
+      text = text.replace(/\[(?:Mode:)?(GPay|Cash)\]/gi, (_, m) => {
+        mode = m.toLowerCase() === 'cash' ? 'Cash' : 'GPay';
+        return '';
+      });
+
+      // Extract [Borrow:CategoryName:Amount]
+      text = text.replace(/\[Borrow:([^:\]]+):([0-9.]+)\]/gi, (_, fromCat, amt) => {
+        const val = Number(amt);
+        if (fromCat && val > 0) {
+          borrows.push({ from: fromCat.trim(), amount: val });
+        }
+        return '';
+      });
+
+      return {
+        cleanNote: text.replace(/\s+/g, ' ').trim(),
+        mode,
+        borrows
+      };
+    }
+
+    function encodeNoteMeta(cleanNote, mode, borrowsObj) {
+      const tags = [`[Mode:${mode === 'Cash' ? 'Cash' : 'GPay'}]`];
+      Object.entries(borrowsObj || {}).forEach(([fromCat, amt]) => {
+        const val = Math.round(Number(amt) * 100) / 100;
+        if (fromCat && val > 0) {
+          tags.push(`[Borrow:${fromCat}:${val}]`);
+        }
+      });
+      const base = String(cleanNote || '').trim();
+      return (base ? base + ' ' : '') + tags.join(' ');
+    }
+
+    // Match an entry's month/date string against a target YYYY-MM month
+    function entryMatchesMonth(entry, targetMonth) {
+      if (!targetMonth) return true;
+      const mKey = normKey(targetMonth);
+      if (entry && entry.month && normKey(entry.month) === mKey) return true;
+
+      const tStr = String((entry && entry.time) || '');
+      // Check ISO YYYY-MM prefix
+      const isoMatch = tStr.match(/\b(\d{4}-\d{2})(?:-\d{2})?\b/);
+      if (isoMatch) return isoMatch[1] === mKey;
+
+      // Check "dd MMM yyyy" or "dd MMM HH:mm"
+      const parts = targetMonth.split('-');
+      if (parts.length === 2) {
+        const yr = parts[0];
+        const moIdx = parseInt(parts[1], 10) - 1;
+        const monthNames = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+        const mName = monthNames[moIdx];
+        if (mName && tStr.toLowerCase().includes(mName)) {
+          if (/\b20\d{2}\b/.test(tStr)) {
+            return tStr.includes(yr);
+          }
+          // If no explicit year in "dd MMM HH:mm", match if targetMonth matches current month
+          return targetMonth === state.month;
+        }
+      }
+      return false;
+    }
+
+    // Compute Enriched Budget Model with Cross-Category Borrowing & Entries
+    function buildEnrichedModel(rawItems, rawEntries, targetMonth = '') {
+      const modeMap = {};
+      (rawItems || []).forEach(i => { modeMap[normKey(i.item)] = i.mode || 'GPay'; });
+
+      // Filter entries to targetMonth if specified
+      const scopedEntries = targetMonth
+        ? (rawEntries || []).filter(e => entryMatchesMonth(e, targetMonth))
+        : (rawEntries || []);
+
+      const parsedEntries = scopedEntries.map(e => {
+        const meta = parseNoteMeta(e.note, modeMap[normKey(e.item)] || 'GPay');
+        return {
+          ...e,
+          item: String(e.item || '').trim(),
+          cleanNote: meta.cleanNote,
+          mode: e.mode || meta.mode,
+          borrows: meta.borrows
+        };
+      });
+
+      // Aggregate borrows between categories (keyed by normalized name)
+      const borrowedInMap = {}; // { [normTarget]: [{ from, amount, color }] }
+      const lentOutMap = {};    // { [normDonor]: [{ to, amount, color }] }
+      const lentEntriesMap = {}; // { [normDonor]: [one row per borrow, for drill-down lists] }
+
+      parsedEntries.forEach(entry => {
+        const tKey = normKey(entry.item);
+        (entry.borrows || []).forEach(b => {
+          const dKey = normKey(b.from);
+          if (!borrowedInMap[tKey]) borrowedInMap[tKey] = [];
+          const existingIn = borrowedInMap[tKey].find(x => normKey(x.from) === dKey);
+          if (existingIn) existingIn.amount += b.amount;
+          else borrowedInMap[tKey].push({ from: b.from, amount: b.amount, color: getCategoryColor(b.from) });
+
+          if (!lentOutMap[dKey]) lentOutMap[dKey] = [];
+          const existingOut = lentOutMap[dKey].find(x => normKey(x.to) === tKey);
+          if (existingOut) existingOut.amount += b.amount;
+          else lentOutMap[dKey].push({ to: entry.item, amount: b.amount, color: getCategoryColor(entry.item) });
+
+          if (!lentEntriesMap[dKey]) lentEntriesMap[dKey] = [];
+          lentEntriesMap[dKey].push({
+            to: entry.item,
+            amount: b.amount,
+            time: entry.time,
+            user: entry.user,
+            cleanNote: entry.cleanNote,
+            id: entry.id,
+            toColor: getCategoryColor(entry.item)
+          });
+        });
+      });
+
+      return (rawItems || []).map(item => {
+        const key = normKey(item.item);
+        const color = getCategoryColor(item.item);
+        const borrowedIn = borrowedInMap[key] || [];
+        const lentOut = lentOutMap[key] || [];
+        const borrowedInTotal = borrowedIn.reduce((s, x) => s + x.amount, 0);
+        const lentOutTotal = lentOut.reduce((s, x) => s + x.amount, 0);
+
+        const baseBudget = Number(item.budget) || 0;
+        const spent = Number(item.spent) || 0;
+        const effectiveBudget = Math.max(0, baseBudget + borrowedInTotal - lentOutTotal);
+        const left = effectiveBudget - spent;
+        const entries = parsedEntries.filter(e => normKey(e.item) === key);
+
+        return {
+          ...item,
+          budget: baseBudget,
+          spent,
+          effectiveBudget,
+          left,
+          isOver: left < 0,
+          color,
+          borrowedIn,
+          lentOut,
+          borrowedInTotal,
+          lentOutTotal,
+          entries,
+          lentEntries: lentEntriesMap[key] || []
+        };
+      });
+    }
+
+    // ============================================================================
+    // GOOGLE APPS SCRIPT API CLIENT (CORS-safe text/plain POST)
+    // ============================================================================
+    function isApiConfigured() {
+      return Boolean(API_URL && API_URL !== 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL' && API_URL.startsWith('http'));
+    }
+
+    async function api(action, extra = {}) {
+      if (!isApiConfigured()) {
+        throw new Error('Set API_URL in index.html to connect to your Google Sheet.');
+      }
+
+      const payload = {
+        action,
+        token: state.token,
+        ev: state.evQueue.splice(0, 30),
+        ...extra
+      };
+
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        throw new Error(`HTTP error ${res.status}`);
+      }
+
+      const data = await res.json();
+      if (data && data.error) {
+        if (data.error === 'AUTH') {
+          logout(true);
+          throw new Error('Session expired. Please sign in again.');
+        }
+        throw new Error(data.error);
+      }
+      return data;
+    }
+
+    function trackView(v) {
+      state.evQueue.push({ d: v, t: new Date().toISOString() });
+    }
+
+    function applyStatePayload(res) {
+      if (!res) return;
+      state.month = res.month || state.month;
+      state.role = res.role || state.role;
+      state.items = Array.isArray(res.items) ? res.items : [];
+      state.recent = Array.isArray(res.recent) ? res.recent : [];
+      state.byUser = res.byUser || {};
+      state.daily = res.daily || {};
+      state.day = res.day || 1;
+      state.dim = res.dim || 30;
+      safeSet('hb_role', state.role);
+      safeSet('hb_cache', JSON.stringify({
+        month: state.month,
+        items: state.items,
+        recent: state.recent,
+        byUser: state.byUser,
+        daily: state.daily,
+        day: state.day,
+        dim: state.dim
+      }));
+    }
+
+    // ============================================================================
+    // ACTIONS & EVENT HANDLERS
+    // ============================================================================
+    async function handleLogin(e) {
+      e.preventDefault();
+      const username = (document.getElementById('loginUser').value || '').trim().toLowerCase();
+      const pin = (document.getElementById('loginPin').value || '').trim();
+      if (!username || !pin) {
+        showToast('Enter username and PIN', 'error');
+        return;
+      }
+
+      state.loading = true;
+      render();
+      try {
+        const res = await api('login', { username, pin });
+        state.token = res.token;
+        state.user = res.user;
+        state.role = res.role;
+        safeSet('hb_token', res.token);
+        safeSet('hb_user', res.user);
+        safeSet('hb_role', res.role);
+        applyStatePayload(res);
+        showToast(`Signed in as ${res.user}`, 'success');
+      } catch (err) {
+        showToast(err.message || 'Login failed', 'error');
+      } finally {
+        state.loading = false;
+        render();
+      }
+    }
+
+    function logout(silent = false) {
+      state.token = '';
+      state.user = '';
+      state.role = '';
+      state.items = [];
+      state.recent = [];
+      state.reportData = null;
+      state.reportCache = {};
+      safeRemove('hb_token');
+      safeRemove('hb_user');
+      safeRemove('hb_role');
+      safeRemove('hb_cache');
+      safeRemove('hb_reports_cache');
+      if (!silent) showToast('Signed out', 'info');
+      render();
+    }
+
+    async function refreshState(isOpen = false) {
+      if (!state.token) return;
+      state.loading = true;
+      render();
+      try {
+        const res = await api('state', { open: isOpen });
+        applyStatePayload(res);
+      } catch (err) {
+        showToast(err.message || 'Could not sync', 'error');
+      } finally {
+        state.loading = false;
+        render();
+      }
+    }
+
+    async function switchView(nextView) {
+      state.view = nextView;
+      trackView(nextView);
+      render();
+
+      if (nextView === 'dashboard') {
+        const targetM = state.reportMonth || state.month || '';
+        if (targetM && state.reportCache[targetM]) {
+          state.reportData = state.reportCache[targetM];
+          render();
+        }
+        await loadReport(targetM);
+      } else if (nextView === 'admin' && state.role === 'admin') {
+        await loadAdminData();
+      }
+    }
+
+    async function loadReport(targetMonth, forceRefresh = false) {
+      const mKey = targetMonth || state.month || '';
+      if (!forceRefresh && mKey && state.reportCache[mKey]) {
+        state.reportData = state.reportCache[mKey];
+        state.reportMonth = state.reportData.month || mKey;
+        render();
+      }
+
+      state.loading = true;
+      render();
+      try {
+        const res = await api('report', { month: targetMonth });
+        const resolvedMonth = res.month || mKey;
+        state.reportData = { ...res, month: resolvedMonth };
+        state.reportMonth = resolvedMonth;
+        if (resolvedMonth) {
+          state.reportCache[resolvedMonth] = state.reportData;
+          persistReportsCache();
+        }
+      } catch (err) {
+        showToast(err.message || 'Failed to load report', 'error');
+      } finally {
+        state.loading = false;
+        render();
+      }
+    }
+
+    function toggleDashboardCat(catName) {
+      state.expandedCats[catName] = !state.expandedCats[catName];
+      render();
+    }
+
+    // ============================================================================
+    // ADD EXPENSE MODAL (GPay/Cash Toggle + Cross-Category Borrowing)
+    // ============================================================================
+    function openExpenseModal(catName) {
+      const enriched = buildEnrichedModel(state.items, state.recent, state.month);
+      const target = enriched.find(c => normKey(c.item) === normKey(catName));
+      if (!target) return;
+
+      state.modalCat = target.item;
+      state.modalAmount = '';
+      state.modalMode = target.mode === 'Cash' ? 'Cash' : 'GPay';
+      state.modalDate = todayISO();
+      state.modalNote = '';
+      state.modalBorrows = {};
+
+      document.getElementById('expenseModal').classList.add('open');
+      renderExpenseModal();
+      setTimeout(() => {
+        const inp = document.getElementById('modalAmountInput');
+        if (inp) inp.focus();
+      }, 60);
+    }
+
+    function closeExpenseModal() {
+      document.getElementById('expenseModal').classList.remove('open');
+      state.modalCat = null;
+    }
+
+    function setModalMode(mode) {
+      state.modalMode = mode;
+      renderExpenseModal();
+    }
+
+    function updateModalAmount(val) {
+      state.modalAmount = val;
+      renderExpenseModalDynamic();
+    }
+
+    function updateDonorBorrow(donorName, val, maxAvail) {
+      let num = Number(val);
+      if (isNaN(num) || num <= 0) {
+        delete state.modalBorrows[donorName];
+      } else {
+        if (num > maxAvail) num = maxAvail;
+        state.modalBorrows[donorName] = Math.round(num * 100) / 100;
+      }
+      renderExpenseModalDynamic();
+    }
+
+    function autoCoverExcess() {
+      const enriched = buildEnrichedModel(state.items, state.recent, state.month);
+      const target = enriched.find(c => normKey(c.item) === normKey(state.modalCat));
+      if (!target) return;
+
+      const amt = Number(state.modalAmount) || 0;
+      const projectedLeft = target.left - amt;
+      if (projectedLeft >= 0) return;
+
+      let needed = Math.abs(projectedLeft);
+      const donors = enriched
+        .filter(c => normKey(c.item) !== normKey(target.item) && c.left > 0)
+        .sort((a, b) => b.left - a.left);
+
+      const nextBorrows = {};
+      for (const d of donors) {
+        if (needed <= 0) break;
+        const take = Math.min(d.left, needed);
+        nextBorrows[d.item] = Math.round(take * 100) / 100;
+        needed -= take;
+      }
+      state.modalBorrows = nextBorrows;
+      renderExpenseModal();
+    }
+
+    function renderExpenseModal() {
+      const sheet = document.getElementById('expenseModalSheet');
+      if (!sheet || !state.modalCat) return;
+
+      const enriched = buildEnrichedModel(state.items, state.recent, state.month);
+      const target = enriched.find(c => normKey(c.item) === normKey(state.modalCat));
+      if (!target) return;
+
+      const donors = enriched.filter(c => normKey(c.item) !== normKey(target.item) && c.left > 0);
+
+      sheet.innerHTML = `
+        <div class="modal-head">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="cat-dot" style="width:14px; height:14px; background:${target.color.hex};"></span>
+            <div>
+              <div style="font-size:18px; font-weight:800;">${esc(target.item)}</div>
+              <div style="font-size:12px; color:var(--text-muted);">
+                ${target.isOver ? `${fmt(Math.abs(target.left))} over` : `${fmt(target.left)} left`} · ${fmt(target.spent + target.lentOutTotal)} spent out of ${fmt(target.budget)}
+              </div>
+            </div>
+          </div>
+          <button type="button" class="close-btn" onclick="closeExpenseModal()">✕</button>
+        </div>
+
+        <form onsubmit="submitExpense(event)">
+          <!-- Amount & Date -->
+          <div style="display:grid; grid-template-columns: 1.3fr 1fr; gap:10px; margin-bottom:14px;">
+            <div>
+              <label class="field-label">Amount (₹)</label>
+              <input id="modalAmountInput" type="number" step="0.01" min="0.01" required
+                     value="${esc(state.modalAmount)}"
+                     oninput="updateModalAmount(this.value)"
+                     placeholder="0"
+                     class="input" style="font-size:20px; font-weight:800;" />
+            </div>
+            <div>
+              <label class="field-label">Date</label>
+              <input type="date" max="${todayISO()}" value="${esc(state.modalDate)}"
+                     onchange="state.modalDate = this.value"
+                     class="input" style="font-size:13px;" />
+            </div>
+          </div>
+
+          <!-- Payment Mode Toggle (Pre-selected from budget default) -->
+          <div style="margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <label class="field-label" style="margin:0;">Payment Method</label>
+              <span style="font-size:11px; color:var(--text-muted);">Default: <strong>${esc(target.mode)}</strong></span>
+            </div>
+            <div class="pay-toggle">
+              <button type="button" onclick="setModalMode('GPay')"
+                      class="pay-opt ${state.modalMode === 'GPay' ? 'active-gpay' : ''}">
+                GPay / UPI
+              </button>
+              <button type="button" onclick="setModalMode('Cash')"
+                      class="pay-opt ${state.modalMode === 'Cash' ? 'active-cash' : ''}">
+                Cash
+              </button>
+            </div>
+          </div>
+
+          <!-- Optional Note -->
+          <div style="margin-bottom:12px;">
+            <label class="field-label">Note (Optional)</label>
+            <input type="text" maxlength="40" value="${esc(state.modalNote)}"
+                   oninput="state.modalNote = this.value"
+                   placeholder="e.g. Milk packet, evening snacks..."
+                   class="input" style="font-size:14px;" />
+          </div>
+
+          <!-- Borrow Budget From Other Categories -->
+          <div class="borrow-box">
+            <div class="borrow-head">
+              <div>
+                <div style="font-size:12px; font-weight:800;">Borrow from other categories</div>
+                <div id="modalProjectionText" style="font-size:11px; color:var(--text-muted); margin-top:2px;"></div>
+              </div>
+              <button type="button" id="coverExcessBtn" class="cover-btn" style="display:none;" onclick="autoCoverExcess()">
+                Cover Excess
+              </button>
+            </div>
+
+            ${donors.length === 0 ? `
+              <div style="font-size:12px; color:var(--text-muted); padding:6px 0;">
+                No other categories currently have remaining balance to borrow.
+              </div>
+            ` : `
+              <div class="donor-list">
+                ${donors.map(d => {
+                  const currentVal = state.modalBorrows[d.item] || '';
+                  return `
+                    <div class="donor-row">
+                      <div class="donor-info">
+                        <span class="cat-dot" style="background:${d.color.hex};"></span>
+                        <div style="min-width:0;">
+                          <div style="font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(d.item)}</div>
+                          <div style="font-size:11px; color:var(--text-muted);">${fmt(d.left)} available</div>
+                        </div>
+                      </div>
+                      <input type="number" step="1" min="0" max="${d.left}"
+                             value="${currentVal}"
+                             placeholder="0"
+                             oninput="updateDonorBorrow('${esc(d.item).replace(/'/g, "\\'")}', this.value, ${d.left})"
+                             class="donor-input" />
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+
+          <button type="submit" ${state.loading ? 'disabled' : ''} class="btn-primary" style="margin-top:16px;">
+            ${state.loading ? 'Saving...' : `Add ${esc(target.item)} Expense`}
+          </button>
+        </form>
+      `;
+
+      renderExpenseModalDynamic();
+    }
+
+    function renderExpenseModalDynamic() {
+      const projEl = document.getElementById('modalProjectionText');
+      const coverBtn = document.getElementById('coverExcessBtn');
+      if (!projEl || !state.modalCat) return;
+
+      const enriched = buildEnrichedModel(state.items, state.recent, state.month);
+      const target = enriched.find(c => normKey(c.item) === normKey(state.modalCat));
+      if (!target) return;
+
+      const amt = Number(state.modalAmount) || 0;
+      const borrowedSum = Object.values(state.modalBorrows).reduce((s, v) => s + (Number(v) || 0), 0);
+      const newLeft = target.left + borrowedSum - amt;
+
+      if (newLeft < 0) {
+        projEl.innerHTML = `<span style="color:var(--danger); font-weight:700;">Over budget by ${fmt(Math.abs(newLeft))}</span>` +
+          (borrowedSum > 0 ? ` (includes ${fmt(borrowedSum)} borrowed)` : '');
+        if (coverBtn) coverBtn.style.display = 'inline-block';
+      } else {
+        projEl.innerHTML = `<span style="color:var(--primary); font-weight:700;">${fmt(newLeft)} left after this entry</span>` +
+          (borrowedSum > 0 ? ` (includes ${fmt(borrowedSum)} borrowed)` : '');
+        if (coverBtn) coverBtn.style.display = 'none';
+      }
+    }
+
+    async function submitExpense(e) {
+      e.preventDefault();
+      const amount = Math.round((Number(state.modalAmount) || 0) * 100) / 100;
+      if (!(amount > 0)) {
+        showToast('Enter a valid amount', 'error');
+        return;
+      }
+
+      const encodedNote = encodeNoteMeta(state.modalNote, state.modalMode, state.modalBorrows);
+      state.loading = true;
+      renderExpenseModal();
+
+      try {
+        const res = await api('add', {
+          item: state.modalCat,
+          amount,
+          date: state.modalDate || todayISO(),
+          note: encodedNote
+        });
+        applyStatePayload(res);
+        state.reportData = null;
+        state.reportCache = {};
+        safeRemove('hb_reports_cache');
+        closeExpenseModal();
+        showToast(`Added ${fmt(amount)} to ${res.recent?.[0]?.item || state.modalCat}`, 'success');
+      } catch (err) {
+        showToast(err.message || 'Failed to add expense', 'error');
+      } finally {
+        state.loading = false;
+        render();
+      }
+    }
+
+    async function deleteExpense(id, label) {
+      const ok = await askConfirm('Delete Expense', `Remove ${label}?`);
+      if (!ok) return;
+
+      state.loading = true;
+      render();
+      try {
+        const res = await api('del', { id });
+        applyStatePayload(res);
+        state.reportData = null;
+        state.reportCache = {};
+        safeRemove('hb_reports_cache');
+        showToast('Entry deleted', 'success');
+      } catch (err) {
+        showToast(err.message || 'Could not delete entry', 'error');
+      } finally {
+        state.loading = false;
+        render();
+      }
+    }
+
+    // ============================================================================
+    // ADMIN ACTIONS
+    // ============================================================================
+    async function loadAdminData() {
+      state.adminBudgets = state.items.map(i => ({
+        item: i.item,
+        budget: Number(i.budget) || 0,
+        mode: i.mode === 'Cash' ? 'Cash' : 'GPay',
+        access: i.access === 'admin' ? 'admin' : 'all'
+      }));
+      render();
+
+      try {
+        const res = await api('users');
+        state.adminUsers = res.users || [];
+        render();
+      } catch (err) {
+        showToast(err.message || 'Failed to load users', 'error');
+      }
+    }
+
+    function addBudgetRow() {
+      state.adminBudgets.push({ item: '', budget: 0, mode: 'GPay', access: 'all' });
+      render();
+    }
+
+    function removeBudgetRow(idx) {
+      state.adminBudgets.splice(idx, 1);
+      render();
+    }
+
+    async function saveAllBudgets() {
+      state.loading = true;
+      render();
+      try {
+        await api('saveBudgets', { items: state.adminBudgets });
+        await refreshState(false);
+        state.reportData = null;
+        state.reportCache = {};
+        safeRemove('hb_reports_cache');
+        showToast('Budgets saved', 'success');
+      } catch (err) {
+        showToast(err.message || 'Failed to save budgets', 'error');
+      } finally {
+        state.loading = false;
+        render();
+      }
+    }
+
+    async function saveUserForm(e) {
+      e.preventDefault();
+      const username = (document.getElementById('admUser').value || '').trim().toLowerCase();
+      const pin = (document.getElementById('admPin').value || '').trim();
+      const role = document.getElementById('admRole').value;
+      if (!username || !pin) return;
+
+      state.loading = true;
+      render();
+      try {
+        await api('setUser', { username, pin, role });
+        document.getElementById('admUser').value = '';
+        document.getElementById('admPin').value = '';
+        await loadAdminData();
+        showToast(`Saved user ${username}`, 'success');
+      } catch (err) {
+        showToast(err.message || 'Failed to save user', 'error');
+      } finally {
+        state.loading = false;
+        render();
+      }
+    }
+
+    async function deleteUserRow(username) {
+      const ok = await askConfirm('Remove User', `Remove household member "${username}"?`);
+      if (!ok) return;
+      state.loading = true;
+      render();
+      try {
+        await api('delUser', { username });
+        await loadAdminData();
+        showToast(`Removed ${username}`, 'success');
+      } catch (err) {
+        showToast(err.message || 'Failed to remove user', 'error');
+      } finally {
+        state.loading = false;
+        render();
+      }
+    }
+
+    // ============================================================================
+    // VIEW RENDERERS
+    // ============================================================================
+    function renderLoginView() {
+      const configured = isApiConfigured();
+      return `
+        <div class="login-wrap">
+          <div class="login-card">
+            <div class="brand-row">
+              <div class="brand-icon">₹</div>
+              <div>
+                <div class="brand-title">Home Budget</div>
+                <div class="brand-sub">Household Expense Tracker</div>
+              </div>
+            </div>
+
+            <form onsubmit="handleLogin(event)">
+              <div class="field-group">
+                <label class="field-label" for="loginUser">Username</label>
+                <input id="loginUser" type="text" autocomplete="username" required placeholder="Enter username" class="input" />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="loginPin">PIN</label>
+                <input id="loginPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" required placeholder="••••" class="input input-pin" />
+              </div>
+
+              <button type="submit" ${state.loading ? 'disabled' : ''} class="btn-primary">
+                ${state.loading ? 'Signing in...' : 'Sign In'}
+              </button>
+            </form>
+
+            ${!configured ? `
+              <div class="config-hint">
+                Set <code>API_URL</code> in <code>index.html</code> to your Google Apps Script Web App URL to connect.
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTopbar() {
+      const tabs = [
+        { id: 'items', label: 'Items' },
+        { id: 'dashboard', label: 'Dashboard' },
+        { id: 'recent', label: 'Recent' }
+      ];
+      if (state.role === 'admin') {
+        tabs.push({ id: 'admin', label: 'Admin' });
+      }
+
+      return `
+        <header class="topbar">
+          <div class="topbar-row">
+            <div class="topbar-left">
+              <div class="mini-logo">₹</div>
+              <div>
+                <div class="topbar-title">Home Budget</div>
+                <div class="topbar-meta">${esc(state.month || 'Syncing...')} · <span style="text-transform:capitalize;">${esc(state.user)}</span></div>
+              </div>
+            </div>
+            <div class="topbar-actions">
+              <button class="icon-btn" onclick="refreshState(false)" ${state.loading ? 'disabled' : ''}>
+                ${state.loading ? 'Syncing...' : 'Sync'}
+              </button>
+              <button class="icon-btn danger" onclick="logout()">Sign Out</button>
+            </div>
+          </div>
+
+          <nav class="nav-tabs" style="grid-template-columns: repeat(${tabs.length}, 1fr);">
+            ${tabs.map(t => `
+              <button class="nav-tab ${state.view === t.id ? 'active' : ''}" onclick="switchView('${t.id}')">
+                ${t.label}
+              </button>
+            `).join('')}
+          </nav>
+        </header>
+      `;
+    }
+
+    function renderItemsView() {
+      const enriched = buildEnrichedModel(state.items, state.recent, state.month);
+      const totalDeclared = enriched.reduce((s, i) => s + i.budget, 0);
+      const totalSpent = enriched.reduce((s, i) => s + i.spent, 0);
+      const totalLeft = totalDeclared - totalSpent;
+      const pctTotal = totalDeclared > 0 ? Math.min(100, Math.round((totalSpent / totalDeclared) * 100)) : 0;
+
+      return `
+        <main class="main-content">
+          <!-- Overall Spent, Left, Out of Budgeted -->
+          <section class="summary-banner">
+            <div class="summary-top">
+              <div>
+                <div class="summary-eyebrow">Monthly Summary · ${esc(state.month)}</div>
+                <div class="summary-headline">
+                  <span class="summary-big ${totalLeft < 0 ? 'text-coral' : 'text-mint'}">
+                    ${totalLeft < 0 ? fmt(Math.abs(totalLeft)) + ' over' : fmt(totalLeft) + ' left'}
+                  </span>
+                  <span class="summary-sub">
+                    (${fmt(totalSpent)} spent out of ${fmt(totalDeclared)})
+                  </span>
+                </div>
+              </div>
+              <span class="day-pill">Day ${state.day}/${state.dim}</span>
+            </div>
+
+            <div class="progress-track progress-track-dark">
+              <div class="progress-fill" style="width:${pctTotal}%; background:${totalLeft < 0 ? '#fb7185' : '#34d399'};"></div>
+            </div>
+          </section>
+
+          <!-- Category Cards -->
+          <section class="cat-grid">
+            ${enriched.length === 0 ? `
+              <div class="panel" style="grid-column: 1 / -1; text-align:center; color:var(--text-muted); padding:32px;">
+                ${state.loading ? 'Loading categories...' : 'No budget categories found. Tap Sync or check Admin.'}
+              </div>
+            ` : enriched.map(item => {
+              const denom = Math.max(item.effectiveBudget, item.spent, 1) + item.lentOutTotal;
+              const baseCap = Math.max(0, item.budget - item.lentOutTotal);
+              const baseSpendPct = Math.min(100, (Math.min(item.spent, baseCap) / denom) * 100);
+              const borrowedSpendAmt = Math.max(0, Math.min(item.spent - baseCap, item.borrowedInTotal));
+              const borrowedSpendPct = Math.min(100 - baseSpendPct, (borrowedSpendAmt / denom) * 100);
+              const overAmt = Math.max(0, item.spent - item.effectiveBudget);
+              const overPct = Math.min(100 - baseSpendPct - borrowedSpendPct, (overAmt / denom) * 100);
+              const donorHex = item.borrowedIn.length > 0 ? item.borrowedIn[0].color.hex : item.color.hex;
+
+              return `
+                <article class="cat-card ${item.isOver ? 'over-budget' : ''}"
+                         onclick="openExpenseModal('${esc(item.item).replace(/'/g, "\\'")}')">
+
+                  <!-- Top Category Color Accent Line (Includes donor color line if borrowed) -->
+                  <div class="cat-top-line">
+                    <div style="flex:1; background:${item.color.hex};"></div>
+                    ${item.borrowedIn.map(b => `
+                      <div style="width:28%; background:${b.color.hex};" title="Borrowed ${fmt(b.amount)} from ${esc(b.from)}"></div>
+                    `).join('')}
+                  </div>
+
+                  <div class="cat-header">
+                    <div class="cat-name-wrap">
+                      <span class="cat-dot" style="background:${item.color.hex};"></span>
+                      <h3 class="cat-name">${esc(item.item)}</h3>
+                    </div>
+                    <div class="cat-right-badges">
+                      <span class="mode-badge ${item.mode === 'Cash' ? 'mode-cash' : 'mode-gpay'}">${esc(item.mode)}</span>
+                      <span class="plus-chip">+</span>
+                    </div>
+                  </div>
+
+                  <!-- Left/Over + Spent out of Budgeted -->
+                  <div class="cat-math">
+                    <div class="cat-left-val ${item.isOver ? 'is-over' : ''}">
+                      ${item.isOver ? `${fmt(Math.abs(item.left))} over` : `${fmt(item.left)} left`}
+                    </div>
+                    <div class="cat-spent-of">
+                      <strong>${fmt(item.spent + item.lentOutTotal)}</strong> spent out of <strong>${fmt(item.budget)}</strong>
+                    </div>
+                  </div>
+
+                  <!-- Multi-segment Progress Bar -->
+                  <div class="progress-track progress-track-light">
+                    <div class="progress-fill" style="width:${baseSpendPct}%; background:${item.color.hex};"></div>
+                    ${borrowedSpendPct > 0 ? `<div class="progress-fill" style="width:${borrowedSpendPct}%; background:${donorHex};"></div>` : ''}
+                    ${overPct > 0 ? `<div class="progress-fill" style="width:${overPct}%; background:var(--danger);"></div>` : ''}
+                    ${item.lentOut.map(l => `<div class="progress-fill" style="width:${(l.amount / denom) * 100}%; background:${l.color.hex};" title="Lent ${fmt(l.amount)} to ${esc(l.to)}"></div>`).join('')}
+                  </div>
+
+                  <!-- Borrowed / Lent Badges in Donor Category Color -->
+                  ${(item.borrowedIn.length > 0 || item.lentOut.length > 0) ? `
+                    <div class="borrow-tags">
+                      ${item.borrowedIn.map(b => `
+                        <span class="borrow-tag" style="background:${b.color.bg}; color:${b.color.text}; border-color:${b.color.border};">
+                          <span class="borrow-tag-dot" style="background:${b.color.hex};"></span>
+                          +${fmt(b.amount)} from ${esc(b.from)}
+                        </span>
+                      `).join('')}
+                      ${item.lentOut.map(l => `
+                        <span class="borrow-tag" style="background:${l.color.bg}; color:${l.color.text}; border-color:${l.color.border};">
+                          <span class="borrow-tag-dot" style="background:${l.color.hex};"></span>
+                          -${fmt(l.amount)} lent to ${esc(l.to)}
+                        </span>
+                      `).join('')}
+                    </div>
+                  ` : ''}
+                </article>
+              `;
+            }).join('')}
+          </section>
+        </main>
+      `;
+    }
+
+    // Collect entries for a given month from report.entries first, falling back to recent & cached reports
+    function collectEntriesForMonth(rep, targetMonth) {
+      const mKey = targetMonth || (rep && rep.month) || state.month;
+      if (rep && Array.isArray(rep.entries) && rep.entries.length > 0) {
+        return rep.entries.filter(e => !e.month || normKey(e.month) === normKey(mKey));
+      }
+
+      // Fallback: merge known entries from state.recent and cached months, deduplicating by id or signature
+      const pool = [];
+      const seen = new Set();
+      const pushUnique = (e) => {
+        if (!e || !entryMatchesMonth(e, mKey)) return;
+        const sig = e.id ? String(e.id) : `${e.time}|${e.item}|${e.amount}|${e.user}|${e.note || ''}`;
+        if (!seen.has(sig)) {
+          seen.add(sig);
+          pool.push({ ...e, month: e.month || mKey });
+        }
+      };
+
+      (state.recent || []).forEach(pushUnique);
+      Object.values(state.reportCache || {}).forEach(cachedRep => {
+        if (cachedRep && Array.isArray(cachedRep.entries)) {
+          cachedRep.entries.forEach(pushUnique);
+        }
+      });
+
+      return pool;
+    }
+
+    function renderDashboardView() {
+      const rep = state.reportData;
+      if (!rep) {
+        return `
+          <main class="main-content">
+            <div class="panel" style="text-align:center; padding:36px; color:var(--text-muted);">
+              Loading monthly dashboard...
+            </div>
+          </main>
+        `;
+      }
+
+      const monthEntries = collectEntriesForMonth(rep, rep.month);
+      const hasBackendEntries = Array.isArray(rep.entries);
+      const enriched = buildEnrichedModel(rep.items, monthEntries, rep.month);
+      const totalBudget = enriched.reduce((s, i) => s + i.budget, 0);
+      const totalSpent = enriched.reduce((s, i) => s + i.spent, 0);
+      const totalLeft = totalBudget - totalSpent;
+      const sortedCats = [...enriched].sort((a, b) => b.spent - a.spent);
+
+      // Daily spend bars
+      const dim = rep.dim || 30;
+      const dailyMap = rep.daily || {};
+      let maxDaily = 1;
+      for (let d = 1; d <= dim; d++) {
+        if ((dailyMap[d] || 0) > maxDaily) maxDaily = dailyMap[d];
+      }
+
+      return `
+        <main class="main-content">
+          <!-- Month Selector -->
+          <section class="panel">
+            <div class="panel-header">
+              <div class="panel-title">Month</div>
+              <div class="panel-sub">${rep.cur ? 'Current Month' : 'Previous Month'}</div>
+            </div>
+            <div class="month-strip">
+              ${(rep.months || []).map(m => `
+                <button class="month-chip ${m.m === rep.month ? 'active' : ''}" onclick="loadReport('${esc(m.m)}')">
+                  <div class="month-chip-m">${esc(m.m)}</div>
+                  <div class="month-chip-v">${fmt(m.total)}</div>
+                </button>
+              `).join('')}
+            </div>
+          </section>
+
+          <!-- 3 KPIs -->
+          <section class="kpi-grid">
+            <div class="kpi-box">
+              <div class="kpi-label">Spent</div>
+              <div class="kpi-val">${fmt(totalSpent)}</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">Budgeted</div>
+              <div class="kpi-val">${fmt(totalBudget)}</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">${totalLeft < 0 ? 'Over' : 'Left'}</div>
+              <div class="kpi-val" style="color:${totalLeft < 0 ? 'var(--danger)' : 'var(--primary)'};">
+                ${fmt(Math.abs(totalLeft))}
+              </div>
+            </div>
+          </section>
+
+          <!-- Daily Spend Chart -->
+          <section class="panel">
+            <div class="panel-header">
+              <div class="panel-title">Daily Spending</div>
+              <div class="panel-sub">Peak: ${fmt(maxDaily)}</div>
+            </div>
+            <div class="daily-chart">
+              ${Array.from({ length: dim }, (_, idx) => {
+                const dayNum = idx + 1;
+                const val = Number(dailyMap[dayNum]) || 0;
+                const hPct = val > 0 ? Math.max(8, Math.round((val / maxDaily) * 100)) : 4;
+                return `
+                  <div class="daily-bar-col" title="Day ${dayNum}: ${fmt(val)}">
+                    <div class="daily-bar ${val === 0 ? 'empty' : ''}" style="height:${hPct}%;"></div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+
+          <!-- Member Breakdown -->
+          ${Object.keys(rep.byUser || {}).length > 0 ? `
+            <section class="panel">
+              <div class="panel-header">
+                <div class="panel-title">By Member</div>
+              </div>
+              <div class="member-grid">
+                ${Object.entries(rep.byUser).sort((a, b) => b[1] - a[1]).map(([u, val]) => {
+                  const pct = totalSpent > 0 ? Math.round((val / totalSpent) * 100) : 0;
+                  return `
+                    <div class="member-card">
+                      <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; text-transform:capitalize;">
+                        <span>${esc(u)}</span>
+                        <span style="color:var(--text-muted);">${pct}%</span>
+                      </div>
+                      <div style="font-size:16px; font-weight:800; margin-top:4px;">${fmt(val)}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </section>
+          ` : ''}
+
+          <!-- Category Breakdown with Toggleable Entry Drill-Down -->
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Categories</div>
+                <div class="panel-sub">Tap any category to inspect its entries</div>
+              </div>
+            </div>
+
+            <div>
+              ${sortedCats.map(cat => {
+                const isOpen = !!state.expandedCats[cat.item];
+                const shownSpent = cat.spent + cat.lentOutTotal;
+                const pctBase = cat.effectiveBudget + cat.lentOutTotal;
+                const pct = pctBase > 0 ? Math.min(100, Math.round((shownSpent / pctBase) * 100)) : (shownSpent > 0 ? 100 : 0);
+                const entryCount = cat.entries.length + cat.lentEntries.length;
+                const showCountBadge = entryCount > 0 || hasBackendEntries || cat.spent === 0;
+
+                return `
+                  <div class="drill-item">
+                    <button type="button" class="drill-btn" onclick="toggleDashboardCat('${esc(cat.item).replace(/'/g, "\\'")}')">
+                      <div class="drill-top">
+                        <div class="drill-left">
+                          <span class="cat-dot" style="background:${cat.color.hex};"></span>
+                          <span style="font-size:14px; font-weight:700;">${esc(cat.item)}</span>
+                          ${showCountBadge ? `<span class="count-pill">${entryCount}</span>` : ''}
+                        </div>
+                        <div class="drill-right">
+                          <div style="text-align:right;">
+                            <div style="font-size:13px; font-weight:800; color:${cat.isOver ? 'var(--danger)' : 'var(--text)'};">
+                              ${fmt(shownSpent)} <span style="font-weight:500; color:var(--text-muted);">/ ${fmt(cat.budget)}</span>
+                            </div>
+                            <div style="font-size:11px; font-weight:700; color:${cat.isOver ? 'var(--danger)' : 'var(--primary)'};">
+                              ${cat.isOver ? `${fmt(Math.abs(cat.left))} over` : `${fmt(cat.left)} left`}
+                            </div>
+                          </div>
+                          <span class="chevron ${isOpen ? 'open' : ''}">▼</span>
+                        </div>
+                      </div>
+
+                      <div class="progress-track progress-track-light" style="height:6px; margin-top:8px;">
+                        <div class="progress-fill" style="width:${pct}%; background:${cat.isOver ? 'var(--danger)' : cat.color.hex};"></div>
+                      </div>
+                    </button>
+
+                    ${isOpen ? `
+                      <div class="drill-entries" style="border-left-color:${cat.color.hex};">
+                        ${(cat.entries.length + cat.lentEntries.length) === 0 ? `
+                          <div style="font-size:12px; color:var(--text-muted); padding:6px 0;">
+                            ${cat.spent > 0 && !hasBackendEntries
+                              ? 'Add entries in report() in Apps Script to view individual historical rows for older months.'
+                              : 'No individual entries found for this category in ' + esc(rep.month) + '.'}
+                          </div>
+                        ` : cat.entries.map(en => `
+                          <div class="entry-row">
+                            <div style="min-width:0;">
+                              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                                <strong style="font-size:13px;">${fmt(en.amount)}</strong>
+                                <span class="mode-badge ${en.mode === 'Cash' ? 'mode-cash' : 'mode-gpay'}" style="padding:1px 6px; font-size:10px;">
+                                  ${esc(en.mode)}
+                                </span>
+                                <span style="font-size:11px; color:var(--text-muted); text-transform:capitalize;">by <strong>${esc(en.user)}</strong></span>
+                                <span style="font-size:11px; color:var(--text-soft);">· ${esc(en.time)}</span>
+                              </div>
+                              ${en.cleanNote ? `<div style="font-size:12px; color:var(--text-muted); margin-top:3px;">${esc(en.cleanNote)}</div>` : ''}
+                              ${en.borrows && en.borrows.length > 0 ? `
+                                <div class="borrow-tags" style="margin-top:5px;">
+                                  ${en.borrows.map(b => {
+                                    const bc = getCategoryColor(b.from);
+                                    return `<span class="borrow-tag" style="background:${bc.bg}; color:${bc.text}; border-color:${bc.border}; font-size:10px;">
+                                      Borrowed ${fmt(b.amount)} from ${esc(b.from)}
+                                    </span>`;
+                                  }).join('')}
+                                </div>
+                              ` : ''}
+                            </div>
+                          </div>
+                        `).join('')}
+                        ${cat.lentEntries.map(en => `
+                          <div class="entry-row" style="border-style:dashed;">
+                            <div style="min-width:0;">
+                              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                                <strong style="font-size:13px;">${fmt(en.amount)}</strong>
+                                <span class="borrow-tag" style="background:${en.toColor.bg}; color:${en.toColor.text}; border-color:${en.toColor.border}; font-size:10px;">
+                                  Lent to ${esc(en.to)}
+                                </span>
+                                <span style="font-size:11px; color:var(--text-muted); text-transform:capitalize;">by <strong>${esc(en.user)}</strong></span>
+                                <span style="font-size:11px; color:var(--text-soft);">· ${esc(en.time)}</span>
+                              </div>
+                              ${en.cleanNote ? `<div style="font-size:12px; color:var(--text-muted); margin-top:3px;">${esc(en.cleanNote)}</div>` : ''}
+                            </div>
+                          </div>
+                        `).join('')}
+                      </div>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+        </main>
+      `;
+    }
+
+    function renderRecentView() {
+      const modeMap = {};
+      state.items.forEach(i => { modeMap[normKey(i.item)] = i.mode || 'GPay'; });
+
+      const parsed = (state.recent || []).map(r => {
+        const meta = parseNoteMeta(r.note, modeMap[normKey(r.item)] || 'GPay');
+        return {
+          ...r,
+          cleanNote: meta.cleanNote,
+          mode: r.mode || meta.mode,
+          borrows: meta.borrows,
+          color: getCategoryColor(r.item)
+        };
+      });
+
+      // One row per expense, followed by one "lent" row per borrow, so the donor category also sees it
+      const rowsAll = [];
+      parsed.forEach(r => {
+        rowsAll.push({ ...r, kind: 'expense' });
+        (r.borrows || []).forEach(b => rowsAll.push({
+          kind: 'lent',
+          item: b.from,
+          to: r.item,
+          amount: b.amount,
+          user: r.user,
+          time: r.time,
+          cleanNote: r.cleanNote,
+          mode: r.mode,
+          color: getCategoryColor(b.from),
+          toColor: getCategoryColor(r.item),
+          id: r.id
+        }));
+      });
+
+      const filtered = rowsAll.filter(r => {
+        if (state.recentFilterCat !== 'ALL' && normKey(r.item) !== normKey(state.recentFilterCat)) return false;
+        if (state.recentFilterMode !== 'ALL' && r.mode !== state.recentFilterMode) return false;
+        return true;
+      });
+
+      return `
+        <main class="main-content">
+          <section class="panel">
+            <div class="filter-bar">
+              <select class="select-sm" style="flex:1;" onchange="state.recentFilterCat=this.value; render();">
+                <option value="ALL">All Categories (${parsed.length})</option>
+                ${state.items.map(i => `
+                  <option value="${esc(i.item)}" ${normKey(state.recentFilterCat) === normKey(i.item) ? 'selected' : ''}>${esc(i.item)}</option>
+                `).join('')}
+              </select>
+
+              <div class="seg-group">
+                ${['ALL', 'GPay', 'Cash'].map(m => `
+                  <button class="seg-btn ${state.recentFilterMode === m ? 'active' : ''}"
+                          onclick="state.recentFilterMode='${m}'; render();">
+                    ${m === 'ALL' ? 'All' : m}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </section>
+
+          <section style="display:flex; flex-direction:column; gap:10px;">
+            ${filtered.length === 0 ? `
+              <div class="panel" style="text-align:center; padding:32px; color:var(--text-muted);">
+                No expenses found.
+              </div>
+            ` : filtered.map(r => {
+              if (r.kind === 'lent') {
+                return `
+                  <div class="recent-card" style="border-style:dashed;">
+                    <div style="display:flex; align-items:flex-start; gap:11px; min-width:0;">
+                      <div class="recent-avatar" style="background:${r.color.bg}; color:${r.color.text}; border:1px solid ${r.color.border};">
+                        ${esc(String(r.item || '?').charAt(0).toUpperCase())}
+                      </div>
+                      <div style="min-width:0;">
+                        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                          <strong style="font-size:14px;">${esc(r.item)}</strong>
+                          <span class="borrow-tag" style="background:${r.toColor.bg}; color:${r.toColor.text}; border-color:${r.toColor.border}; font-size:10px;">
+                            Lent to ${esc(r.to)}
+                          </span>
+                        </div>
+                        <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">
+                          <span style="text-transform:capitalize; font-weight:700; color:var(--text);">${esc(r.user)}</span> · ${esc(r.time)}
+                        </div>
+                        ${r.cleanNote ? `<div style="font-size:12px; color:var(--text-muted); margin-top:4px;">${esc(r.cleanNote)}</div>` : ''}
+                      </div>
+                    </div>
+                    <strong style="font-size:15px; color:var(--text-muted); flex-shrink:0;">${fmt(r.amount)}</strong>
+                  </div>
+                `;
+              }
+              const canDel = state.role === 'admin' || r.user === state.user;
+              return `
+                <div class="recent-card">
+                  <div style="display:flex; align-items:flex-start; gap:11px; min-width:0;">
+                    <div class="recent-avatar" style="background:${r.color.bg}; color:${r.color.text}; border:1px solid ${r.color.border};">
+                      ${esc(String(r.item || '?').charAt(0).toUpperCase())}
+                    </div>
+                    <div style="min-width:0;">
+                      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                        <strong style="font-size:14px;">${esc(r.item)}</strong>
+                        <span class="mode-badge ${r.mode === 'Cash' ? 'mode-cash' : 'mode-gpay'}" style="padding:1px 6px; font-size:10px;">
+                          ${esc(r.mode)}
+                        </span>
+                      </div>
+                      <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">
+                        <span style="text-transform:capitalize; font-weight:700; color:var(--text);">${esc(r.user)}</span> · ${esc(r.time)}
+                      </div>
+                      ${r.cleanNote ? `<div style="font-size:12px; color:var(--text-muted); margin-top:4px;">${esc(r.cleanNote)}</div>` : ''}
+                      ${r.borrows.length > 0 ? `
+                        <div class="borrow-tags" style="margin-top:6px;">
+                          ${r.borrows.map(b => {
+                            const bc = getCategoryColor(b.from);
+                            return `<span class="borrow-tag" style="background:${bc.bg}; color:${bc.text}; border-color:${bc.border}; font-size:10px;">
+                              Borrowed ${fmt(b.amount)} from ${esc(b.from)}
+                            </span>`;
+                          }).join('')}
+                        </div>
+                      ` : ''}
+                    </div>
+                  </div>
+
+                  <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                    <strong style="font-size:15px;">${fmt(r.amount)}</strong>
+                    ${canDel ? `
+                      <button class="del-btn" onclick="deleteExpense('${esc(r.id)}', '${esc(r.item)} (${fmt(r.amount)})')">
+                        Del
+                      </button>
+                    ` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </section>
+        </main>
+      `;
+    }
+
+    function renderAdminView() {
+      if (state.role !== 'admin') {
+        return `<main class="main-content"><div class="panel">Admins only.</div></main>`;
+      }
+
+      return `
+        <main class="main-content">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Budget Categories</div>
+                <div class="panel-sub">Set monthly budget, default mode, and visibility</div>
+              </div>
+              <button class="icon-btn" onclick="addBudgetRow()">+ Add</button>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+              ${state.adminBudgets.map((b, i) => `
+                <div class="admin-row">
+                  <input class="input-sm" type="text" value="${esc(b.item)}" placeholder="Item"
+                         oninput="state.adminBudgets[${i}].item=this.value" />
+                  <input class="input-sm" type="number" value="${b.budget}" placeholder="Budget"
+                         oninput="state.adminBudgets[${i}].budget=Number(this.value)" />
+                  <select class="input-sm" onchange="state.adminBudgets[${i}].mode=this.value">
+                    <option value="GPay" ${b.mode === 'GPay' ? 'selected' : ''}>GPay</option>
+                    <option value="Cash" ${b.mode === 'Cash' ? 'selected' : ''}>Cash</option>
+                  </select>
+                  <select class="input-sm" onchange="state.adminBudgets[${i}].access=this.value">
+                    <option value="all" ${b.access !== 'admin' ? 'selected' : ''}>All</option>
+                    <option value="admin" ${b.access === 'admin' ? 'selected' : ''}>Admin</option>
+                  </select>
+                  <button class="del-btn" onclick="removeBudgetRow(${i})">✕</button>
+                </div>
+              `).join('')}
+            </div>
+
+            <button class="btn-primary" onclick="saveAllBudgets()" ${state.loading ? 'disabled' : ''}>
+              ${state.loading ? 'Saving...' : 'Save Budgets'}
+            </button>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Users</div>
+                <div class="panel-sub">Add members or reset PINs</div>
+              </div>
+            </div>
+
+            <div style="margin-bottom:14px;">
+              ${state.adminUsers.map(u => `
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:9px 0; border-bottom:1px solid var(--border);">
+                  <div>
+                    <strong style="text-transform:capitalize; font-size:14px;">${esc(u.username)}</strong>
+                    <span class="count-pill" style="margin-left:6px; text-transform:uppercase;">${esc(u.role)}</span>
+                  </div>
+                  ${u.username !== state.user ? `
+                    <button class="del-btn" onclick="deleteUserRow('${esc(u.username)}')">Remove</button>
+                  ` : `<span style="font-size:11px; color:var(--text-muted);">You</span>`}
+                </div>
+              `).join('')}
+            </div>
+
+            <form onsubmit="saveUserForm(event)" style="display:grid; grid-template-columns: 1fr 1fr 96px auto; gap:8px;">
+              <input id="admUser" class="input-sm" type="text" placeholder="Username" required />
+              <input id="admPin" class="input-sm" type="password" inputmode="numeric" placeholder="PIN (4-6)" required />
+              <select id="admRole" class="input-sm">
+                <option value="member">Member</option>
+                <option value="admin">Admin</option>
+              </select>
+              <button type="submit" class="btn-primary" style="padding:8px 14px; font-size:13px;">Save</button>
+            </form>
+          </section>
+        </main>
+      `;
+    }
+
+    // ============================================================================
+    // MASTER RENDER & BOOTSTRAP
+    // ============================================================================
+    function render() {
+      const app = document.getElementById('app');
+      if (!app) return;
+
+      if (!state.token) {
+        app.innerHTML = renderLoginView();
+        return;
+      }
+
+      let body = '';
+      if (state.view === 'items') body = renderItemsView();
+      else if (state.view === 'dashboard') body = renderDashboardView();
+      else if (state.view === 'recent') body = renderRecentView();
+      else if (state.view === 'admin') body = renderAdminView();
+
+      app.innerHTML = renderTopbar() + body;
+    }
+
+    function initApp() {
+      render();
+      if (state.token) {
+        trackView('items');
+        refreshState(true);
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
