@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0E6F66"><title>Day Ledger</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{--bg:#EDF0F2;--card:#fff;--ink:#16202A;--mut:#5B6B79;--line:#D9DFE4;--acc:#0E6F66;--bad:#B3392F;--r:10px}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:14px 14px 90px}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mut{color:var(--mut);font-size:13px}.ok{color:#17673F}.bad{color:var(--bad)}
+.btn{border:1px solid var(--line);background:var(--card);padding:7px 12px;border-radius:8px;font-weight:600}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+h1{font-size:20px;margin:0}
+.tabs{display:flex;gap:4px;background:var(--card);padding:4px;border-radius:var(--r);border:1px solid var(--line);margin:10px 0 12px}
+.tabs button{flex:1;border:0;background:none;padding:8px;border-radius:7px;font-weight:600;color:var(--mut)}
+.tabs button.on{background:var(--acc);color:#fff}
+.nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.nav b{font-size:17px}
+.ledger{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.big{font-size:30px;font-weight:700;letter-spacing:-.02em}.big small{font-size:14px;font-weight:500;color:var(--mut);letter-spacing:0}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:#E6EAEE;margin:10px 0 8px}.bar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mut);font-size:13px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:11px 12px;margin-bottom:8px;border-left:5px solid var(--c,#999)}
+.item.un{border-top-style:dashed;border-right-style:dashed;border-bottom-style:dashed}
+.item .t{font-weight:600}
+.acts{display:flex;gap:6px;margin-top:9px}
+.acts button{flex:1;border:1px solid var(--line);background:#F7F9FA;padding:8px 4px;border-radius:8px;font-weight:600}
+.acts .on.done{background:#DDF3E7;border-color:#2E9E62;color:#17673F}
+.acts .on.partial{background:#FBEFD0;border-color:#C9A227;color:#7A5F0B}
+.acts .on.skipped{background:#F6DEDB;border-color:var(--bad);color:var(--bad)}
+.empty{text-align:center;color:var(--mut);padding:26px 10px}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.sum div{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px}.sum b{display:block;font-size:22px}.sum span{color:var(--mut);font-size:13px}
+.seg{display:flex;gap:4px;margin-bottom:10px}
+.seg button{flex:1;padding:7px;border:1px solid var(--line);background:var(--card);border-radius:8px;font-weight:600}
+.seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.area{margin-bottom:12px}.area .h{display:flex;justify-content:space-between;font-weight:600;margin-bottom:4px}.area .h span{color:var(--mut);font-weight:500;font-size:13px}
+.track{position:relative;height:12px;background:#E6EAEE;border-radius:6px}.track i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.track u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);text-decoration:none}
+.days{display:flex;align-items:flex-end;gap:3px;height:90px;margin:6px 0 4px}
+.days div{flex:1;background:var(--acc);border-radius:3px 3px 0 0;min-height:3px}.days div.z{background:#CBD3DA}
+.dl{display:flex;gap:3px;font-size:11px;color:var(--mut)}.dl span{flex:1;text-align:center;overflow:hidden}
+dialog{border:0;border-radius:14px;padding:18px;width:min(420px,92vw);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(22,32,42,.45)}
+label{display:block;font-weight:600;font-size:13px;margin:10px 0 4px}
+input,select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fab{position:fixed;right:18px;bottom:18px;width:54px;height:54px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:28px;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:5}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 14px;border-radius:8px;z-index:100}
+.errbox{background:#F6DEDB;color:var(--bad);padding:10px 12px;border-radius:var(--r);margin-bottom:10px}
+</style></head><body><main>
+<section id="login" hidden>
+  <div class="ledger" style="max-width:360px;margin:80px auto;text-align:center">
+    <div class="big">Day Ledger</div><p class="mut">What you planned, what you did</p>
+    <div id="gbtn" style="display:flex;justify-content:center;margin:20px 0 8px"></div>
+    <p id="err" class="bad"></p>
+  </div>
+</section>
+<section id="app" hidden>
+  <div class="row"><h1>Day Ledger</h1>
+    <div class="row"><button class="btn" id="sync" onclick="syncCal()">Sync calendar</button><button class="btn" onclick="logout()">Log out</button></div></div>
+  <div class="tabs"><button id="tt" onclick="S.tab='today';draw()">Today</button><button id="tr" onclick="S.tab='review';draw()">Review</button></div>
+  <div id="msg"></div>
+  <div id="view"></div>
+</section></main>
+<button class="fab" id="add" aria-label="Add entry" onclick="openAdd()" hidden>+</button>
+<div id="toast" hidden></div>
+
+<dialog id="addDlg">
+  <b>Add to calendar and ledger</b>
+  <label for="aTitle">What</label><input id="aTitle" placeholder="Practice speaking">
+  <label for="aArea">Area</label><select id="aArea"></select>
+  <div class="two"><div><label for="aDate">Date</label><input id="aDate" type="date"></div><div><label for="aStart">Start</label><input id="aStart" type="time" value="19:00"></div></div>
+  <div class="two"><div><label for="aMin">Minutes</label><input id="aMin" type="number" value="30" min="5" step="5"></div><div><label for="aRem">Reminder (min before)</label><input id="aRem" type="number" value="30" min="0"></div></div>
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" onclick="$('#addDlg').close()">Cancel</button><button class="btn pri" id="aSave" onclick="saveAdd()">Add entry</button></div>
+</dialog>
+<dialog id="tgtDlg">
+  <b>Weekly hour targets</b><div id="tgtBody"></div>
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" onclick="$('#tgtDlg').close()">Cancel</button><button class="btn pri" onclick="saveTargets()">Save targets</button></div>
+</dialog>
+
+<script>
+const API='https://script.google.com/macros/s/AKfycbxXErcOZ72hv79Qf6kjvjhl86PzJ7iUHVF8UmFIAZPaE2Bq1dc4cAojVYtBzOS9dq8f/exec';
+const CLIENT_ID='928475983741-gfgqdluppabivs27gujlcvuga68crlml.apps.googleusercontent.com';
+const AREAS=[['office','Office','#3B6FD4'],['house','Housework','#D9822B'],['household','Household','#8A6BC9'],['learn','Learning','#0E9F6E'],['mom','Mom','#D6457A'],['wife','Wife','#B8901A']];
+const A={};AREAS.forEach(([k,l,c])=>A[k]={label:l,color:c});A.other={label:'Other',color:'#7A8794'};
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)},addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const hrs=n=>String(Math.round(n*10)/10),TODAY=ymd(new Date());
+const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+
+let S={tab:'today',day:TODAY,period:'week',offset:0,token:localStorage.getItem('hl_token')||'',user:localStorage.getItem('hl_user')||'',data:lsGet('hl_cache',null)};
+
+async function api(action,d={}){let j;
+  try{const r=await fetch(API,{method:'POST',body:JSON.stringify({action,token:S.token,...d})});j=await r.json()}catch(e){throw new Error('Network / Apps Script error.')}
+  if(j.error==='AUTH'){logout();throw new Error('Session expired.')}
+  if(j.error)throw new Error(j.error);return j}
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2400)}
+function showErr(e){$('#msg').innerHTML=e?`<div class="errbox">${esc(e.message||e)}</div>`:''}
+function setData(j){S.data={events:j.events,targets:j.targets};try{localStorage.setItem('hl_cache',JSON.stringify(S.data))}catch(e){}draw()}
+async function load(){try{showErr(null);setData(await api('data'))}catch(e){showErr(e)}}
+
+// ---- Google sign-in (the hub calls gLogin with the Google credential) ----
+async function gLogin(resp){$('#err').textContent='';
+  try{const j=await api('google',{credential:resp.credential});S.token=j.token;S.user=j.user;localStorage.setItem('hl_token',S.token);localStorage.setItem('hl_user',S.user);setData(j)}catch(e){$('#err').textContent=e.message}}
+function gInit(){
+  if(!window.google||!google.accounts)return setTimeout(gInit,300);
+  google.accounts.id.initialize({client_id:CLIENT_ID,callback:gLogin});
+  google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',width:280});
+}
+function logout(){['hl_token','hl_user','hl_cache'].forEach(k=>localStorage.removeItem(k));S={tab:'today',day:TODAY,period:'week',offset:0,token:'',user:'',data:null};draw()}
+
+// ---- helpers ----
+const EV=()=>(S.data&&S.data.events)||[];
+const evs=(f,t)=>EV().filter(e=>e.date>=f&&e.date<=t);
+const credit=e=>e.hours*(e.status==='done'?1:e.status==='partial'?.5:0);
+const isPast=e=>e.date<TODAY||(e.date===TODAY&&e.end<=new Date().toTimeString().slice(0,5));
+const finished=e=>e.status==='done'||e.status==='partial';
+
+function draw(){
+  if(!S.token){$('#login').hidden=false;$('#app').hidden=true;$('#add').hidden=true;return}
+  $('#login').hidden=true;$('#app').hidden=false;$('#add').hidden=false;
+  $('#tt').className=S.tab==='today'?'on':'';$('#tr').className=S.tab==='review'?'on':'';
+  if(!S.data){$('#view').innerHTML='<p class="empty">Loading your ledger…</p>';return}
+  S.tab==='today'?vToday():vReview();
+}
+
+// ---- Today ----
+function vToday(){
+  const list=evs(S.day,S.day),planned=list.reduce((a,e)=>a+e.hours,0),done=list.reduce((a,e)=>a+credit(e),0),n=list.filter(finished).length;
+  const by={};list.forEach(e=>by[e.area]=(by[e.area]||0)+credit(e));
+  const ks=Object.keys(by).filter(k=>by[k]>0);
+  const seg=ks.map(k=>`<i style="width:${planned?by[k]/planned*100:0}%;background:${(A[k]||A.other).color}"></i>`).join('');
+  const legend=ks.map(k=>`<span><span class="dot" style="background:${(A[k]||A.other).color}"></span>${esc((A[k]||A.other).label)} ${hrs(by[k])}h</span>`).join('');
+  const un=list.filter(e=>e.status==='pending'&&isPast(e));
+  const label=S.day===TODAY?'Today':parse(S.day).toLocaleDateString(undefined,{weekday:'long'});
+  $('#view').innerHTML=`<div class="nav"><button class="btn" onclick="goDay(-1)" aria-label="Previous day">‹</button><b>${label}, ${parse(S.day).toLocaleDateString(undefined,{day:'numeric',month:'short'})}</b><button class="btn" onclick="goDay(1)" aria-label="Next day">›</button></div>
+  <div class="ledger"><div class="big">${hrs(done)} h <small>done of ${hrs(planned)} h planned · ${n} of ${list.length} things</small></div><div class="bar">${seg}</div><div class="legend">${legend||'Nothing marked done yet'}</div></div>
+  ${un.length?`<button class="btn" style="width:100%;margin-bottom:10px" onclick="allDone()">Mark ${un.length} past unmarked as done</button>`:''}
+  ${list.length?list.map(item).join(''):'<div class="empty">No calendar events this day. Sync the calendar or add an entry with +.</div>'}`;
+}
+function item(e){
+  const a=A[e.area]||A.other,u=e.status==='pending'&&isPast(e);
+  const b=(s,t)=>`<button class="${s} ${e.status===s?'on':''}" onclick="setSt('${esc(e.key)}','${s}')">${t}</button>`;
+  return `<div class="item ${u?'un':''}" style="--c:${a.color}"><div class="row"><span class="t">${esc(e.title)}</span><span class="mut">${e.start}–${e.end}</span></div>
+  <div class="mut">${esc(a.label)} · ${hrs(e.hours)} h${u?' · not marked yet':''}</div><div class="acts">${b('done','Done')}${b('partial','Partly')}${b('skipped','Skipped')}</div></div>`}
+function goDay(n){S.day=addDays(S.day,n);draw()}
+async function setSt(key,st){
+  const e=EV().find(x=>x.key===key);if(!e)return;
+  const prev=e.status,next=prev===st?'pending':st;e.status=next;draw();
+  try{await api('setStatus',{key,status:next});localStorage.setItem('hl_cache',JSON.stringify(S.data))}catch(err){e.status=prev;draw();showErr(err)}}
+async function allDone(){
+  const keys=evs(S.day,S.day).filter(e=>e.status==='pending'&&isPast(e)).map(e=>e.key);
+  keys.forEach(k=>EV().find(e=>e.key===k).status='done');draw();
+  try{await api('bulkStatus',{keys,status:'done'});toast('Marked as done');localStorage.setItem('hl_cache',JSON.stringify(S.data))}catch(e){showErr(e);load()}}
+
+// ---- Review ----
+function range(){
+  const t=parse(TODAY);
+  if(S.period==='week'){const mon=addDays(TODAY,-((t.getDay()+6)%7)+S.offset*7);return[mon,addDays(mon,6),7]}
+  if(S.period==='month'){const a=new Date(t.getFullYear(),t.getMonth()+S.offset,1),b=new Date(a.getFullYear(),a.getMonth()+1,0);return[ymd(a),ymd(b),b.getDate()]}
+  const y=t.getFullYear()+S.offset;return[`${y}-01-01`,`${y}-12-31`,365]}
+function streak(){let d=TODAY,n=0;const has=x=>evs(x,x).some(finished);if(!has(d))d=addDays(d,-1);while(has(d)){n++;d=addDays(d,-1)}return n}
+function vReview(){
+  const[from,to,nd]=range(),list=evs(from,to),T=S.data.targets||{};
+  const counted=list.filter(e=>e.status!=='pending'||isPast(e)),nDone=list.filter(finished).length;
+  const rate=counted.length?Math.round(counted.filter(finished).length/counted.length*100):0,total=list.reduce((a,e)=>a+credit(e),0);
+  const by={};list.forEach(e=>by[e.area]=(by[e.area]||0)+credit(e));
+  const keys=[...AREAS.map(a=>a[0]),'other'].filter(k=>k!=='other'||by.other);
+  const mx=Math.max(1,...keys.map(k=>Math.max(by[k]||0,(T[k]||0)*nd/7)));
+  const rows=keys.map(k=>{const got=by[k]||0,tg=(T[k]||0)*nd/7,a=A[k];
+    return `<div class="area"><div class="h"><span style="color:var(--ink)"><span class="dot" style="background:${a.color}"></span>${a.label}</span><span>${hrs(got)} h${tg?` of ${hrs(tg)} h target`:''}</span></div>
+    <div class="track"><i style="width:${got/mx*100}%;background:${a.color}"></i>${tg?`<u style="left:${Math.min(100,tg/mx*100)}%"></u>`:''}</div></div>`}).join('');
+  let cols=[];
+  if(S.period==='year'){const y=from.slice(0,4);for(let m=0;m<12;m++){const p=`${y}-${pad(m+1)}`;cols.push(['JFMAMJJASOND'[m],list.filter(e=>e.date.startsWith(p)).reduce((a,e)=>a+credit(e),0)])}}
+  else for(let i=0;i<nd;i++){const d=addDays(from,i);cols.push([S.period==='week'?parse(d).toLocaleDateString(undefined,{weekday:'short'}).slice(0,2):String(i+1),list.filter(e=>e.date===d).reduce((a,e)=>a+credit(e),0)])}
+  const cm=Math.max(1,...cols.map(c=>c[1]));
+  const bars=cols.map(c=>`<div class="${c[1]?'':'z'}" style="height:${Math.max(3,c[1]/cm*100)}%" title="${hrs(c[1])} h"></div>`).join('');
+  const lbl=cols.map((c,i)=>`<span>${S.period==='month'&&i%2?'':c[0]}</span>`).join('');
+  const title=S.period==='week'?`${parse(from).toLocaleDateString(undefined,{day:'numeric',month:'short'})} – ${parse(to).toLocaleDateString(undefined,{day:'numeric',month:'short'})}`:S.period==='month'?parse(from).toLocaleDateString(undefined,{month:'long',year:'numeric'}):from.slice(0,4);
+  const st=streak();
+  $('#view').innerHTML=`<div class="seg">${['week','month','year'].map(p=>`<button class="${S.period===p?'on':''}" onclick="S.period='${p}';S.offset=0;draw()">${p[0].toUpperCase()+p.slice(1)}</button>`).join('')}</div>
+  <div class="nav"><button class="btn" onclick="S.offset--;draw()" aria-label="Earlier">‹</button><b>${title}</b><button class="btn" onclick="S.offset++;draw()" ${S.offset>=0?'disabled':''} aria-label="Later">›</button></div>
+  <div class="sum"><div><b>${hrs(total)} h</b><span>done</span></div><div><b>${nDone}</b><span>things done</span></div><div><b>${rate}%</b><span>of marked or past</span></div></div>
+  <div class="ledger"><b>Hours done per ${S.period==='year'?'month':'day'}</b><div class="days">${bars}</div><div class="dl">${lbl}</div><div class="mut" style="margin-top:8px">Current streak: ${st} day${st===1?'':'s'} with something done</div></div>
+  <div class="ledger"><div class="row" style="margin-bottom:10px"><b>Where the time went</b><button class="btn" onclick="openTargets()">Set targets</button></div>${rows}</div>`;
+}
+
+// ---- Actions ----
+async function syncCal(){
+  $('#sync').disabled=true;
+  try{const j=await api('sync');setData(j);toast(`Synced: ${j.synced.added} new, ${j.synced.updated} updated`)}catch(e){showErr(e)}
+  $('#sync').disabled=false}
+$('#aArea').innerHTML=AREAS.map(a=>`<option value="${a[0]}">${a[1]}</option>`).join('');
+function openAdd(){$('#aDate').value=S.day;$('#addDlg').showModal()}
+async function saveAdd(){
+  const title=$('#aTitle').value.trim();if(!title){toast('Enter what you will do');return}
+  $('#aSave').disabled=true;
+  try{const j=await api('add',{title,area:$('#aArea').value,date:$('#aDate').value,start:$('#aStart').value,minutes:$('#aMin').value,reminder:$('#aRem').value});
+    S.day=$('#aDate').value;S.tab='today';$('#addDlg').close();$('#aTitle').value='';setData(j);toast('Added to calendar')}
+  catch(e){showErr(e);$('#addDlg').close()}
+  $('#aSave').disabled=false}
+function openTargets(){
+  const T=S.data.targets||{};
+  $('#tgtBody').innerHTML=AREAS.map(a=>`<label for="t_${a[0]}">${a[1]} (hours per week)</label><input id="t_${a[0]}" type="number" min="0" step="0.5" value="${T[a[0]]||0}">`).join('');
+  $('#tgtDlg').showModal()}
+async function saveTargets(){
+  const t={};AREAS.forEach(a=>t[a[0]]=Number($('#t_'+a[0]).value)||0);
+  try{const j=await api('setTargets',{targets:t});S.data.targets=j.targets;localStorage.setItem('hl_cache',JSON.stringify(S.data));$('#tgtDlg').close();toast('Targets saved');draw()}catch(e){showErr(e)}}
+
+draw();gInit();if(S.token)load();
+</script></body></html>

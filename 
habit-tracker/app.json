@@ -1,0 +1,14 @@
+{
+  "name": "Day Ledger",
+  "icon": "📒",
+  "order": 3,
+  "auth": "gLogin",
+  "storageKeys": [
+    "hl_token",
+    "hl_user",
+    "hl_cache"
+  ],
+  "hide": [
+    "[onclick^=logout]"
+  ]
+}
