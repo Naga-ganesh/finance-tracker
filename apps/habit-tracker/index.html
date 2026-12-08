@@ -89,7 +89,7 @@ textarea{resize:vertical}
 </dialog>
 
 <script>
-const API='PASTE_APPS_SCRIPT_WEB_APP_URL';
+const API='https://script.google.com/macros/s/AKfycbxXErcOZ72hv79Qf6kjvjhl86PzJ7iUHVF8UmFIAZPaE2Bq1dc4cAojVYtBzOS9dq8f/exec';
 const CLIENT_ID='928475983741-gfgqdluppabivs27gujlcvuga68crlml.apps.googleusercontent.com';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,hm=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
