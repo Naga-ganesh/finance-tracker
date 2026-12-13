@@ -565,8 +565,10 @@ function vNotes(){
       <div class="item-grid">${cards}</div>
     </div>`;
   }).join('');
-  $('#view').innerHTML=`<div style="margin-bottom:12px"><input id="nSearch" placeholder="Search notes, events, or calendars…" value="${esc(S.noteQuery)}" oninput="S.noteQuery=this.value;vNotes();$('#nSearch').focus()"></div>
-  ${boxes?`<div class="cal-grid">${boxes}</div>`:'<div class="empty">No notes yet. Tap any event to add a note.</div>'}`;
+  const resultsHtml=boxes?`<div class="cal-grid">${boxes}</div>`:'<div class="empty">No notes yet. Tap any event to add a note.</div>';
+  const existing=$('#nSearch');
+  if(existing&&$('#nResults')){$('#nResults').innerHTML=resultsHtml;return}
+  $('#view').innerHTML=`<div style="margin-bottom:12px"><input id="nSearch" placeholder="Search notes, events, or calendars…" value="${esc(S.noteQuery)}" oninput="S.noteQuery=this.value;vNotes()"></div><div id="nResults">${resultsHtml}</div>`;
 }
 
 // ---- Series View (Phase 4) ----
