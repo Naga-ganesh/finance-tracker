@@ -34,11 +34,12 @@ h1{font-size:20px;margin:0}
 .slip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;margin-top:5px;background:#EEF2F5;color:var(--mut)}
 .slip.hi{background:var(--warn-bg);color:var(--warn);border:1px solid #F2D27A}
 .meta{display:flex;gap:6px;align-items:center;margin-top:8px}.meta select{flex:1;min-width:0;padding:8px;min-height:40px;font-size:13px}
-.acts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:9px}
-.acts button{border:1px solid var(--line);background:#F7F9FA;padding:8px 2px;min-height:44px;border-radius:8px;font-weight:600;font-size:13px}
+.acts{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:9px}
+.acts button{border:1px solid var(--line);background:#F7F9FA;padding:8px 2px;min-height:44px;border-radius:8px;font-weight:600;font-size:12px}
 .acts .on.done{background:#DDF3E7;border-color:#2E9E62;color:#17673F}
 .acts .on.partly{background:#FBEFD0;border-color:#C9A227;color:#7A5F0B}
 .acts .on.skipped{background:#F6DEDB;border-color:var(--bad);color:var(--bad)}
+.acts .on.cancelled{background:#E9ECEF;border-color:#8D99AE;color:#343A40}
 .empty{text-align:center;color:var(--mut);padding:24px 10px}
 .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .sum div{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px}.sum b{display:block;font-size:22px}.sum span{color:var(--mut);font-size:13px}
@@ -213,7 +214,7 @@ function queueItem(e){
     <div class="row"><span class="t">${esc(e.title)}</span><span class="mut">${dayLbl} · ${esc(e.start)}–${esc(e.end)}</span></div>
     <div class="mut" style="margin-top:2px"><span class="dot" style="background:${c.color}"></span>${esc(e.calendarName||c.name)} · ${hrs(e.hours)} h</div>
     ${slipBadge(e)}
-    <div class="acts">${b('done','Done')}${b('partly','Partly')}${b('skipped','Skipped')}<button data-k="${esc(e.key)}" onclick="openMove(this.dataset.k)">Move</button></div>
+    <div class="acts">${b('done','Done')}${b('partly','Partly')}${b('skipped','Skip')}${b('cancelled','Cancel')}<button data-k="${esc(e.key)}" onclick="openMove(this.dataset.k)">Move</button></div>
   </div>`;
 }
 
@@ -249,7 +250,7 @@ function item(e){
   <div class="mut" style="margin-top:2px">${hrs(e.hours)} h${u?' · unresolved':''}</div>
   ${slipBadge(e)}
   <div class="meta"><select data-k="${esc(e.key)}" onchange="changeCalSel(this)" aria-label="Calendar">${opts.map(o=>`<option value="${esc(o.id)}" ${o.id===e.calId?'selected':''}>${esc(o.name)}</option>`).join('')}</select><button class="btn sm" data-k="${esc(e.key)}" onclick="openEv(this.dataset.k)">Edit</button></div>
-  <div class="acts">${b('done','Done')}${b('partly','Partly')}${b('skipped','Skipped')}<button data-k="${esc(e.key)}" onclick="openMove(this.dataset.k)">Move</button></div></div>`}
+  <div class="acts">${b('done','Done')}${b('partly','Partly')}${b('skipped','Skip')}${b('cancelled','Cancel')}<button data-k="${esc(e.key)}" onclick="openMove(this.dataset.k)">Move</button></div></div>`}
 
 function goDay(n){S.day=addDays(S.day,n);draw()}
 
