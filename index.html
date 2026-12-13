@@ -174,14 +174,20 @@ function renderNav(){
   $('#apps').innerHTML=APPS.map(a=>`<a href="#/${encodeURIComponent(a.id)}" class="${a.id===CUR?'on':''}" ${a.id===CUR?'aria-current="page"':''}><span class="ic">${esc(a.icon)}</span>${esc(a.name)}</a>`).join('');
 }
 function route(){
-  const m=location.hash.match(/^#\/([^/?#]+)/),id=m?decodeURIComponent(m[1]):'';
+  let id='',ev='';
+  if(location.hash.startsWith('#app=')){
+    const p=new URLSearchParams(location.hash.slice(1));
+    id=p.get('app')||'';ev=p.get('event')||'';
+  }else{
+    const m=location.hash.match(/^#\/([^/?#]+)/);id=m?decodeURIComponent(m[1]):'';
+  }
   if(!id&&APPS.length){
     const t=APPS.find(a=>a.id===ls.get('hub.last',''))||APPS[0];
     location.replace('#/'+encodeURIComponent(t.id));return;
   }
-  show(id);
+  show(id,ev);
 }
-function show(id){
+function show(id,ev){
   const a=APPS.find(x=>x.id===id),f=$('#frame');
   document.body.classList.remove('open');
   if(!a){
@@ -193,7 +199,9 @@ function show(id){
   $('#empty').hidden=true;f.hidden=false;
   $('#crumb').textContent=a.name;f.title=a.name;document.title=a.name+' · Naga hub';
   ls.set('hub.last',id);
-  if(CUR!==id){CUR=id;tries=0;f.src=`${APPS_DIR}/${encodeURIComponent(id)}/`}
+  const subHash=ev?`#event=${encodeURIComponent(ev)}`:'';
+  if(CUR!==id){CUR=id;tries=0;f.src=`${APPS_DIR}/${encodeURIComponent(id)}/${subHash}`}
+  else if(subHash){try{f.contentWindow.location.hash=subHash}catch(e){}}
   renderNav();
 }
 

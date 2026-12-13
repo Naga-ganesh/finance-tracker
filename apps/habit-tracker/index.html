@@ -12,7 +12,7 @@ main{max-width:760px;margin:0 auto;padding:12px 12px 92px}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled,select:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
-.mut{color:var(--mut);font-size:13px}.ok{color:#17673F}.bad{color:var(--bad)}
+.mut{color:var(--mut);font-size:13px}.ok{color:#17673F}.bad{color:var(--bad)}.warn{color:var(--warn)}
 .btn{border:1px solid var(--line);background:var(--card);padding:8px 12px;min-height:44px;border-radius:8px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}.btn.sm{padding:6px 10px;min-height:38px;font-size:13px}
 h1{font-size:20px;margin:0}
@@ -29,9 +29,14 @@ h1{font-size:20px;margin:0}
 .qbox{background:#F8FAFB;border:1px solid var(--line);border-radius:var(--r);padding:10px;margin-bottom:14px}
 .item{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:11px 12px;margin-bottom:8px;border-left:5px solid var(--c,#999)}
 .item.un{border-top-style:dashed;border-right-style:dashed;border-bottom-style:dashed}
+.item .tap{cursor:pointer}
 .item .t{font-weight:600;word-break:break-word}
 .item .d{color:var(--mut);font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.slip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;margin-top:5px;background:#EEF2F5;color:var(--mut)}
+.pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:5px}
+.kind{border:1px solid var(--line);background:#F7F9FA;border-radius:999px;padding:3px 9px;min-height:28px;font-size:12px;font-weight:600;color:var(--mut)}
+.kind.block{background:#E8F4F2;border-color:#98CFC7;color:#0E6F66}
+.kind.nudge{background:#F2EFFB;border-color:#C9BEF0;color:#4E3A96}
+.slip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:#EEF2F5;color:var(--mut)}
 .slip.hi{background:var(--warn-bg);color:var(--warn);border:1px solid #F2D27A}
 .meta{display:flex;gap:6px;align-items:center;margin-top:8px}.meta select{flex:1;min-width:0;padding:8px;min-height:40px;font-size:13px}
 .acts{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:9px}
@@ -50,13 +55,31 @@ h1{font-size:20px;margin:0}
 .track u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);text-decoration:none}
 .days{display:flex;align-items:flex-end;gap:3px;height:90px;margin:6px 0 4px}.days div{flex:1;background:var(--acc);border-radius:3px 3px 0 0;min-height:3px}.days div.z{background:#CBD3DA}
 .dl{display:flex;gap:3px;font-size:11px;color:var(--mut)}.dl span{flex:1;text-align:center;overflow:hidden}
-dialog{border:0;border-radius:14px;padding:18px;width:min(440px,94vw);max-height:92vh;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.srow:first-child{border-top:0;padding-top:2px}
+.tline{border-top:1px solid var(--line);padding:9px 0;display:flex;gap:10px;align-items:flex-start}
+.tline:first-child{border-top:0}
+.sticon{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none;background:#EEF2F5;color:var(--mut)}
+.sticon.done{background:#DDF3E7;color:#17673F}.sticon.partly{background:#FBEFD0;color:#7A5F0B}.sticon.skipped{background:#F6DEDB;color:var(--bad)}.sticon.cancelled{background:#E9ECEF;color:#343A40}
+.cal-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:12px}
+.cal-box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;border-top:4px solid var(--c,#999)}
+.item-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.mini-card{background:#F8FAFB;border:1px solid var(--line);border-radius:8px;padding:8px;cursor:pointer;min-width:0}
+.mini-card .t{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-card .m{font-size:12px;color:var(--mut);margin-top:2px}
+@media(min-width:900px){
+  main{max-width:1280px;padding:16px 24px 92px}
+  .today-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:16px;align-items:start}
+  .cal-grid{grid-template-columns:repeat(2,1fr)}
+  .item-grid{grid-template-columns:repeat(4,1fr)}
+}
+dialog{border:0;border-radius:14px;padding:18px;width:min(460px,94vw);max-height:92vh;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 dialog::backdrop{background:rgba(22,32,42,.45)}
 label{display:block;font-weight:600;font-size:13px;margin:10px 0 4px}
 input,select,textarea{width:100%;padding:9px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:#fff}
 textarea{resize:vertical}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.tg{display:grid;grid-template-columns:auto 1fr 90px;gap:8px;align-items:center;margin-top:8px}.tg input[type=checkbox]{width:20px;height:20px;min-height:20px}
+.tg{display:grid;grid-template-columns:auto 1fr 74px 88px;gap:6px;align-items:center;margin-top:8px}.tg input[type=checkbox]{width:20px;height:20px;min-height:20px}.tg select{padding:6px;font-size:13px}
 .qmoves{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .fab{position:fixed;right:18px;bottom:18px;width:54px;height:54px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:28px;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:5}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 14px;border-radius:8px;z-index:100;max-width:90vw;text-align:center}
@@ -107,9 +130,27 @@ textarea{resize:vertical}
   </div>
 </dialog>
 
+<dialog id="detailDlg">
+  <div class="row"><b id="dTitle" style="font-size:17px"></b><button class="btn sm" onclick="$('#detailDlg').close()">Close</button></div>
+  <div id="dMeta" class="mut" style="margin-top:4px"></div>
+  <div id="dControls" style="margin-top:10px"></div>
+  <div class="row" style="margin-top:12px">
+    <label for="dNote" style="margin:0">Note</label>
+    <span id="dNoteState" class="mut"></span>
+  </div>
+  <textarea id="dNote" rows="7" placeholder="Write notes for this event…" oninput="onNoteInput()"></textarea>
+  <div id="dNoteWarn" class="warn mut" hidden></div>
+</dialog>
+
+<dialog id="seriesDlg">
+  <div class="row"><b id="srTitle" style="font-size:17px">Series</b><button class="btn sm" onclick="$('#seriesDlg').close()">Close</button></div>
+  <div id="srStats" class="sum" style="margin-top:10px"></div>
+  <div id="srList"></div>
+</dialog>
+
 <dialog id="tgtDlg">
   <b>Calendars and weekly targets</b>
-  <p class="mut">Every calendar you can edit is a category. Untick one to leave it out of the ledger.</p>
+  <p class="mut">Untick a calendar to exclude it. Set weekly target hours and default kind (Block or Nudge).</p>
   <div id="tgtBody"></div>
   <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" onclick="$('#tgtDlg').close()">Cancel</button><button class="btn pri" onclick="saveCals()">Save</button></div>
 </dialog>
@@ -137,12 +178,29 @@ function normEv(e){
   const st=e.status==='pending'||!e.status?'unresolved':e.status==='partial'?'partly':e.status;
   const startIso=e.startIso||`${e.date}T${e.start||'00:00'}:00+05:30`;
   const endIso=e.endIso||`${e.endDate||e.date}T${e.end||'00:00'}:00+05:30`;
-  return{...e,status:st,startIso,endIso,slipCount:Number(e.slipCount)||0,deleted:!!e.deleted};
+  const kind=e.kind||(e.allDay||Number(e.hours)<=0.25?'nudge':'block');
+  return{...e,status:st,startIso,endIso,kind,slipCount:Number(e.slipCount)||0,deleted:!!e.deleted};
 }
 
-let S={tab:'today',day:TODAY(),period:'week',offset:0,editKey:'',moveKey:'',showStale:false,dur:30,lastCal:'',token:localStorage.getItem('hl_token')||'',user:localStorage.getItem('hl_user')||'',data:lsGet('hl_cache',null)};
+function readDeepEvent(){
+  const h=location.hash||'';
+  const m=h.match(/event=([^&]+)/);
+  if(m)return decodeURIComponent(m[1]);
+  const q=new URLSearchParams(location.search);
+  return q.get('event')||'';
+}
+
+let S={
+  tab:'today',day:TODAY(),period:'week',offset:0,
+  editKey:'',moveKey:'',detailEventId:'',showStale:false,dur:30,lastCal:'',
+  pendingEventId:readDeepEvent(),lastTodaySync:0,
+  token:localStorage.getItem('hl_token')||'',
+  user:localStorage.getItem('hl_user')||'',
+  data:lsGet('hl_cache',null),
+  notes:lsGet('hl_notes',{})
+};
 if(S.data&&S.data.events)S.data.events=S.data.events.map(normEv);
-let CM={};
+let CM={},noteTimer=null,noteDirty=false;
 
 async function api(action,d={}){let j;
   try{const r=await fetch(API,{method:'POST',body:JSON.stringify({action,token:S.token,...d})});j=await r.json()}catch(e){throw new Error('Network / Apps Script error.')}
@@ -151,8 +209,19 @@ async function api(action,d={}){let j;
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2800)}
 function showErr(e){$('#msg').innerHTML=e?`<div class="errbox">${esc(e.message||e)}</div>`:''}
 const save=()=>{try{localStorage.setItem('hl_cache',JSON.stringify(S.data))}catch(e){}};
+const saveNotesCache=()=>{try{localStorage.setItem('hl_notes',JSON.stringify(S.notes))}catch(e){}};
 function setData(j){S.data={events:(j.events||[]).map(normEv),calendars:j.calendars||[]};save();draw()}
-async function load(){try{showErr(null);setData(await api('data'))}catch(e){showErr(e)}}
+
+async function load(){
+  try{
+    showErr(null);
+    setData(await api('data'));
+    if(Date.now()-S.lastTodaySync>120000){
+      S.lastTodaySync=Date.now();
+      api('syncToday').then(j=>{if(j&&j.events)setData(j)}).catch(()=>{});
+    }
+  }catch(e){showErr(e)}
+}
 
 // ---- Google sign-in ----
 async function gLogin(resp){$('#err').textContent='';
@@ -162,15 +231,21 @@ function gInit(){
   google.accounts.id.initialize({client_id:CLIENT_ID,callback:gLogin});
   google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',width:280});
 }
-function logout(){['hl_token','hl_user','hl_cache'].forEach(k=>localStorage.removeItem(k));S={...S,tab:'today',day:TODAY(),token:'',user:'',data:null};draw()}
+function logout(){['hl_token','hl_user','hl_cache','hl_notes'].forEach(k=>localStorage.removeItem(k));S={...S,tab:'today',day:TODAY(),token:'',user:'',data:null,notes:{}};draw()}
 
 // ---- Calendars & Events ----
-const cal=id=>CM[id]||{id,name:'Other calendar',color:'#7A8794',hoursPerWeek:0,tracked:true};
+const cal=id=>CM[id]||{id,name:'Other calendar',color:'#7A8794',hoursPerWeek:0,tracked:true,defaultKind:''};
 const CALS=()=>((S.data&&S.data.calendars)||[]);
 const TRACKED=()=>CALS().filter(c=>c.tracked);
 const EV=()=>((S.data&&S.data.events)||[]).filter(e=>!e.deleted&&(!CM[e.calId]||CM[e.calId].tracked));
 const evs=(f,t)=>EV().filter(e=>e.date>=f&&e.date<=t);
-const credit=e=>e.hours*(e.status==='done'?1:(e.status==='partly'||e.status==='partial')?.5:0);
+const isBlock=e=>e.kind!=='nudge';
+const credit=e=>{
+  if(!isBlock(e))return 0;
+  if(e.status==='done')return e.actualMinutes!=null?e.actualMinutes/60:e.hours;
+  if(e.status==='partly'||e.status==='partial')return e.actualMinutes!=null?e.actualMinutes/60:e.hours*0.5;
+  return 0;
+};
 const isPast=e=>new Date(e.endIso).getTime()<Date.now();
 const finished=e=>e.status==='done'||e.status==='partly'||e.status==='partial';
 const fmtDay=(ymdStr,opts)=>parse(ymdStr).toLocaleDateString(undefined,{...opts,timeZone:'UTC'});
@@ -196,14 +271,19 @@ function draw(){
   $('#tt').className=S.tab==='today'?'on':'';$('#tr').className=S.tab==='review'?'on':'';
   if(!S.data){$('#view').innerHTML='<p class="empty">Loading your ledger…</p>';return}
   S.tab==='today'?vToday():vReview();
+  if(S.pendingEventId){const id=S.pendingEventId;S.pendingEventId='';openDetailById(id)}
 }
 
 // ---- Today + Unresolved Queue ----
 function slipBadge(e){
   const n=Number(e.slipCount)||0;
   if(n<2)return'';
-  if(n>=3)return`<div class="slip hi">${n===3?'Moved 3 times: do it or drop it':`Moved ${n} times: do it or drop it`}</div>`;
-  return`<div class="slip">Moved ${n} times</div>`;
+  if(n>=3)return`<span class="slip hi">${n===3?'Moved 3 times: do it or drop it':`Moved ${n} times: do it or drop it`}</span>`;
+  return`<span class="slip">Moved ${n} times</span>`;
+}
+function kindPill(e){
+  const k=isBlock(e)?'block':'nudge';
+  return`<button class="kind ${k}" data-k="${esc(e.key)}" onclick="toggleKind(this.dataset.k)">${k==='block'?'Block':'Nudge'}</button>`;
 }
 
 function queueItem(e){
@@ -211,9 +291,11 @@ function queueItem(e){
   const b=(s,t)=>`<button class="${s} ${e.status===s?'on':''}" data-k="${esc(e.key)}" onclick="setSt(this.dataset.k,'${s}')">${t}</button>`;
   const dayLbl=e.date===TODAY()?'Today':fmtDay(e.date,{weekday:'short',day:'numeric',month:'short'});
   return`<div class="item un" style="--c:${c.color}">
-    <div class="row"><span class="t">${esc(e.title)}</span><span class="mut">${dayLbl} · ${esc(e.start)}–${esc(e.end)}</span></div>
-    <div class="mut" style="margin-top:2px"><span class="dot" style="background:${c.color}"></span>${esc(e.calendarName||c.name)} · ${hrs(e.hours)} h</div>
-    ${slipBadge(e)}
+    <div class="tap" data-id="${esc(e.eventId||e.key)}" onclick="openDetailById(this.dataset.id)">
+      <div class="row"><span class="t">${esc(e.title)}</span><span class="mut">${dayLbl} · ${esc(e.start)}–${esc(e.end)}</span></div>
+      <div class="mut" style="margin-top:2px"><span class="dot" style="background:${c.color}"></span>${esc(e.calendarName||c.name)}${isBlock(e)?` · ${hrs(e.hours)} h`:''}</div>
+    </div>
+    <div class="pills">${kindPill(e)}${slipBadge(e)}</div>
     <div class="acts">${b('done','Done')}${b('partly','Partly')}${b('skipped','Skip')}${b('cancelled','Cancel')}<button data-k="${esc(e.key)}" onclick="openMove(this.dataset.k)">Move</button></div>
   </div>`;
 }
@@ -221,8 +303,9 @@ function queueItem(e){
 function vToday(){
   const today=TODAY();
   const{recent,stale}=getUnresolvedLists();
-  const list=evs(S.day,S.day),planned=list.reduce((a,e)=>a+e.hours,0),done=list.reduce((a,e)=>a+credit(e),0),n=list.filter(finished).length;
-  const by={};list.forEach(e=>by[e.calId]=(by[e.calId]||0)+credit(e));
+  const list=evs(S.day,S.day),blocks=list.filter(isBlock);
+  const planned=blocks.reduce((a,e)=>a+e.hours,0),done=blocks.reduce((a,e)=>a+credit(e),0),n=list.filter(finished).length;
+  const by={};blocks.forEach(e=>by[e.calId]=(by[e.calId]||0)+credit(e));
   const ks=Object.keys(by).filter(k=>by[k]>0);
   const seg=ks.map(k=>`<i style="width:${planned?by[k]/planned*100:0}%;background:${cal(k).color}"></i>`).join('');
   const legend=ks.map(k=>`<span><span class="dot" style="background:${cal(k).color}"></span>${esc(cal(k).name)} ${hrs(by[k])}h</span>`).join('');
@@ -234,10 +317,13 @@ function vToday(){
     ${stale.length?`<div style="margin-top:8px"><button class="btn sm" onclick="S.showStale=!S.showStale;draw()">${S.showStale?'Hide':'Show'} older unresolved (${stale.length})</button>${S.showStale?`<div style="margin-top:8px">${stale.map(queueItem).join('')}</div>`:''}</div>`:''}
   </div>`;
 
-  $('#view').innerHTML=`${qHtml}
-  <div class="nav"><button class="btn" onclick="goDay(-1)" aria-label="Previous day">‹</button><b>${label}, ${fmtDay(S.day,{day:'numeric',month:'short'})}</b><button class="btn" onclick="goDay(1)" aria-label="Next day">›</button></div>
-  <div class="ledger"><div class="big">${hrs(done)} h <small>done of ${hrs(planned)} h planned · ${n} of ${list.length} things</small></div><div class="bar">${seg}</div><div class="legend">${legend||'Nothing marked done yet'}</div></div>
-  ${list.length?list.map(item).join(''):'<div class="empty">No events this day. Tap + to create one, or sync your calendars.</div>'}`;
+  $('#view').innerHTML=`<div class="today-grid">
+  <div>${qHtml}</div>
+  <div>
+    <div class="nav"><button class="btn" onclick="goDay(-1)" aria-label="Previous day">‹</button><b>${label}, ${fmtDay(S.day,{day:'numeric',month:'short'})}</b><button class="btn" onclick="goDay(1)" aria-label="Next day">›</button></div>
+    <div class="ledger"><div class="big">${hrs(done)} h <small>done of ${hrs(planned)} h blocks · ${n} of ${list.length} things</small></div><div class="bar">${seg}</div><div class="legend">${legend||'No blocks done yet'}</div></div>
+    ${list.length?list.map(item).join(''):'<div class="empty">No events this day. Tap + to create one, or sync your calendars.</div>'}
+  </div></div>`;
 }
 
 function item(e){
@@ -245,21 +331,48 @@ function item(e){
   const opts=TRACKED().slice();if(!opts.some(x=>x.id===e.calId))opts.push(c);
   const b=(s,t)=>`<button class="${s} ${e.status===s?'on':''}" data-k="${esc(e.key)}" onclick="setSt(this.dataset.k,'${s}')">${t}</button>`;
   const span=e.endDate!==e.date?`${e.start} – ${e.endDate.slice(5)} ${e.end}`:`${e.start}–${e.end}`;
-  return `<div class="item ${u?'un':''}" style="--c:${c.color}"><div class="row"><span class="t">${esc(e.title)}</span><span class="mut">${span}</span></div>
-  ${e.desc?`<div class="d">${esc(e.desc.split('\n')[0])}</div>`:''}
-  <div class="mut" style="margin-top:2px">${hrs(e.hours)} h${u?' · unresolved':''}</div>
-  ${slipBadge(e)}
-  <div class="meta"><select data-k="${esc(e.key)}" onchange="changeCalSel(this)" aria-label="Calendar">${opts.map(o=>`<option value="${esc(o.id)}" ${o.id===e.calId?'selected':''}>${esc(o.name)}</option>`).join('')}</select><button class="btn sm" data-k="${esc(e.key)}" onclick="openEv(this.dataset.k)">Edit</button></div>
-  <div class="acts">${b('done','Done')}${b('partly','Partly')}${b('skipped','Skip')}${b('cancelled','Cancel')}<button data-k="${esc(e.key)}" onclick="openMove(this.dataset.k)">Move</button></div></div>`}
+  return `<div class="item ${u?'un':''}" style="--c:${c.color}">
+    <div class="tap" data-id="${esc(e.eventId||e.key)}" onclick="openDetailById(this.dataset.id)">
+      <div class="row"><span class="t">${esc(e.title)}</span><span class="mut">${span}</span></div>
+      ${e.desc?`<div class="d">${esc(e.desc.split('\n')[0])}</div>`:''}
+      <div class="mut" style="margin-top:2px">${isBlock(e)?`${hrs(e.hours)} h`:'Nudge'}${u?' · unresolved':''}</div>
+    </div>
+    <div class="pills">${kindPill(e)}${slipBadge(e)}</div>
+    <div class="meta"><select data-k="${esc(e.key)}" onchange="changeCalSel(this)" aria-label="Calendar">${opts.map(o=>`<option value="${esc(o.id)}" ${o.id===e.calId?'selected':''}>${esc(o.name)}</option>`).join('')}</select><button class="btn sm" data-k="${esc(e.key)}" onclick="openEv(this.dataset.k)">Edit</button></div>
+    <div class="acts">${b('done','Done')}${b('partly','Partly')}${b('skipped','Skip')}${b('cancelled','Cancel')}<button data-k="${esc(e.key)}" onclick="openMove(this.dataset.k)">Move</button></div>
+  </div>`}
 
 function goDay(n){S.day=addDays(S.day,n);draw()}
 
-async function setSt(key,st){
-  const e=((S.data&&S.data.events)||[]).find(x=>x.key===key);if(!e)return;
-  const prev=e.status,next=prev===st?'unresolved':st;
-  e.status=next;draw();
-  try{await api('setStatus',{eventId:e.eventId||key,key,status:next});save()}
-  catch(err){e.status=prev;draw();toast(err.message||'Failed to save status')}
+async function setSt(key,st,actualMin){
+  const e=((S.data&&S.data.events)||[]).find(x=>x.key===key||x.eventId===key);if(!e)return;
+  const prev=e.status,prevMin=e.actualMinutes,next=actualMin!==undefined?st:(prev===st?'unresolved':st);
+  e.status=next;
+  if(actualMin!==undefined)e.actualMinutes=actualMin;
+  draw();
+  if($('#detailDlg').open&&S.detailEventId===(e.eventId||e.key))renderDetailControls(e);
+  try{
+    const payload={eventId:e.eventId||e.key,key:e.key,status:next};
+    if(actualMin!==undefined)payload.actualMinutes=actualMin;
+    await api('setStatus',payload);save();
+  }catch(err){
+    e.status=prev;e.actualMinutes=prevMin;draw();
+    if($('#detailDlg').open&&S.detailEventId===(e.eventId||e.key))renderDetailControls(e);
+    toast(err.message||'Failed to save status');
+  }
+}
+
+async function toggleKind(key){
+  const e=((S.data&&S.data.events)||[]).find(x=>x.key===key||x.eventId===key);if(!e)return;
+  const prev=e.kind,next=isBlock(e)?'nudge':'block';
+  e.kind=next;draw();
+  if($('#detailDlg').open&&S.detailEventId===(e.eventId||e.key))renderDetailControls(e);
+  try{await api('setKind',{eventId:e.eventId||e.key,key:e.key,kind:next});save()}
+  catch(err){
+    e.kind=prev;draw();
+    if($('#detailDlg').open&&S.detailEventId===(e.eventId||e.key))renderDetailControls(e);
+    toast(err.message||'Failed to update kind');
+  }
 }
 
 async function changeCalSel(sel){
@@ -270,56 +383,171 @@ async function changeCalSel(sel){
 
 // ---- Move (reschedule) ----
 function openMove(key){
-  const e=((S.data&&S.data.events)||[]).find(x=>x.key===key);if(!e)return;
-  S.moveKey=key;
+  const e=((S.data&&S.data.events)||[]).find(x=>x.key===key||x.eventId===key);if(!e)return;
+  S.moveKey=e.key;
   $('#mvTitle').textContent=`${e.title} (${e.date} ${e.start}–${e.end})`;
-  $('#mvDate').value=e.date;
-  $('#mvTime').value=e.start;
+  $('#mvDate').value=e.date;$('#mvTime').value=e.start;
   $('#moveDlg').showModal();
 }
-
 function quickMove(mode){
   const e=((S.data&&S.data.events)||[]).find(x=>x.key===S.moveKey);if(!e)return;
-  const startMs=new Date(e.startIso).getTime();
-  const durMs=Math.max(60000,new Date(e.endIso).getTime()-startMs);
+  const startMs=new Date(e.startIso).getTime(),durMs=Math.max(60000,new Date(e.endIso).getTime()-startMs);
   let nextStartMs=startMs;
   if(mode==='tomorrow')nextStartMs=startMs+864e5;
   else if(mode==='plus1h')nextStartMs=Math.max(startMs,Date.now())+36e5;
   execMove(e,nextStartMs,nextStartMs+durMs);
 }
-
 function submitPickMove(){
   const e=((S.data&&S.data.events)||[]).find(x=>x.key===S.moveKey);if(!e)return;
   const d=$('#mvDate').value,t=$('#mvTime').value;
   if(!d||!t){toast('Pick a date and time');return}
-  const startMs=new Date(e.startIso).getTime();
-  const durMs=Math.max(60000,new Date(e.endIso).getTime()-startMs);
+  const startMs=new Date(e.startIso).getTime(),durMs=Math.max(60000,new Date(e.endIso).getTime()-startMs);
   const nextStartMs=dtMs(d,t);
   execMove(e,nextStartMs,nextStartMs+durMs);
 }
-
 async function execMove(e,nextStartMs,nextEndMs){
   const snap={...e};
   const newStartIso=istIso(nextStartMs),newEndIso=istIso(nextEndMs);
-  e.date=istYmd(nextStartMs);
-  e.start=istHm(nextStartMs);
-  e.endDate=istYmd(nextEndMs);
-  e.end=istHm(nextEndMs);
-  e.startIso=newStartIso;
-  e.endIso=newEndIso;
+  e.date=istYmd(nextStartMs);e.start=istHm(nextStartMs);
+  e.endDate=istYmd(nextEndMs);e.end=istHm(nextEndMs);
+  e.startIso=newStartIso;e.endIso=newEndIso;
   e.originalStart=e.originalStart||snap.startIso;
   e.slipCount=(Number(e.slipCount)||0)+1;
   $('#moveDlg').close();
+  if($('#detailDlg').open&&S.detailEventId===(e.eventId||e.key))$('#detailDlg').close();
   draw();
-  try{
-    const j=await api('moveEvent',{eventId:e.eventId||e.key,key:e.key,start:newStartIso,end:newEndIso});
-    setData(j);
-    toast(`Moved to ${e.date} ${e.start}`);
-  }catch(err){
-    Object.assign(e,snap);
-    draw();
-    toast(err.message||'Failed to move event');
+  try{const j=await api('moveEvent',{eventId:e.eventId||e.key,key:e.key,start:newStartIso,end:newEndIso});setData(j);toast(`Moved to ${e.date} ${e.start}`)}
+  catch(err){Object.assign(e,snap);draw();toast(err.message||'Failed to move event')}
+}
+
+// ---- Event Detail & Notes ----
+function findById(id){return((S.data&&S.data.events)||[]).find(x=>x.eventId===id||x.key===id)}
+
+function renderDetailControls(e){
+  if(!e){$('#dControls').innerHTML='<div class="mut">Event not in local range; you can still edit its note below.</div>';return}
+  const b=(s,t)=>`<button class="${s} ${e.status===s?'on':''}" data-k="${esc(e.key)}" onclick="setSt(this.dataset.k,'${s}')">${t}</button>`;
+  const actVal=e.actualMinutes!=null?e.actualMinutes:'';
+  const hasSeries=e.seriesId&&e.seriesId!==e.eventId;
+  $('#dControls').innerHTML=`
+    <div class="pills">${kindPill(e)}${slipBadge(e)}
+      <button class="btn sm" onclick="openSeries('${esc(e.seriesId||e.eventId)}')">${hasSeries?'View series':'Series'}</button>
+    </div>
+    <div class="acts">${b('done','Done')}${b('partly','Partly')}${b('skipped','Skip')}${b('cancelled','Cancel')}<button data-k="${esc(e.key)}" onclick="openMove(this.dataset.k)">Move</button></div>
+    <div class="row" style="margin-top:8px">
+      <label for="dActMin" style="margin:0;white-space:nowrap">Actual min</label>
+      <input id="dActMin" type="number" min="0" step="5" placeholder="${Math.round(e.hours*60)}" value="${actVal}" style="max-width:120px" onchange="saveActMin('${esc(e.key)}',this.value)">
+    </div>`;
+}
+
+function saveActMin(key,val){
+  const e=findById(key);if(!e)return;
+  const mins=val===''?null:Math.max(0,Number(val)||0);
+  const st=e.status==='unresolved'?'done':e.status;
+  setSt(key,st,mins);
+}
+
+async function openDetailById(eventId){
+  if(!eventId)return;
+  S.detailEventId=eventId;
+  clearTimeout(noteTimer);noteDirty=false;
+  const e=findById(eventId);
+  if(e){
+    const c=cal(e.calId);
+    $('#dTitle').textContent=e.title;
+    $('#dMeta').textContent=`${e.date} · ${e.start}–${e.end} · ${e.calendarName||c.name}`;
+  }else{
+    $('#dTitle').textContent='Event Note';
+    $('#dMeta').textContent=eventId;
   }
+  renderDetailControls(e);
+  const cached=S.notes[eventId]||'';
+  $('#dNote').value=cached;
+  $('#dNoteState').textContent=cached?'Cached':'';
+  updateNoteWarn(cached);
+  $('#detailDlg').showModal();
+  try{
+    const res=await api('getNote',{eventId});
+    if(S.detailEventId===eventId&&!noteDirty){
+      const txt=res.text||'';
+      $('#dNote').value=txt;
+      S.notes[eventId]=txt;saveNotesCache();
+      $('#dNoteState').textContent=res.updatedAt?'Saved':'';
+      updateNoteWarn(txt);
+    }
+  }catch(err){if(S.detailEventId===eventId&&!cached)$('#dNoteState').textContent='Offline'}
+}
+
+function updateNoteWarn(txt){
+  const w=$('#dNoteWarn');
+  if(txt.length>40000){w.textContent=`Warning: ${txt.length.toLocaleString()} / 50,000 char Sheet limit`;w.hidden=false}
+  else w.hidden=true;
+}
+
+function onNoteInput(){
+  const id=S.detailEventId;if(!id)return;
+  const txt=$('#dNote').value;
+  noteDirty=true;
+  S.notes[id]=txt;saveNotesCache();
+  updateNoteWarn(txt);
+  $('#dNoteState').textContent='Saving…';
+  clearTimeout(noteTimer);
+  noteTimer=setTimeout(()=>flushNote(id,txt),1000);
+}
+
+async function flushNote(eventId,text){
+  const e=findById(eventId);
+  try{
+    await api('saveNote',{eventId,seriesId:e?e.seriesId:eventId,text});
+    if(S.detailEventId===eventId)$('#dNoteState').textContent='Saved';
+    noteDirty=false;
+  }catch(err){
+    if(S.detailEventId===eventId)$('#dNoteState').textContent='Error saving';
+  }
+}
+
+// ---- Series View (Phase 4) ----
+function seriesMetrics(instances){
+  const cut=addDays(TODAY(),-30);
+  const last30=instances.filter(x=>x.date>=cut&&(x.status!=='unresolved'||isPast(x)));
+  const done30=last30.filter(finished).length;
+  const rate=last30.length?Math.round(done30/last30.length*100):0;
+  let streak=0;
+  const sorted=[...instances].sort((a,b)=>a.startIso>b.startIso?-1:1);
+  for(const x of sorted){
+    if(x.status==='unresolved')continue;
+    if(x.status==='done'||x.status==='partly'||x.status==='partial')streak++;
+    else break;
+  }
+  return{rate,streak,total:instances.length};
+}
+
+function renderSeriesBody(instances){
+  const m=seriesMetrics(instances);
+  $('#srStats').innerHTML=`<div><b>${m.rate}%</b><span>30d rate</span></div><div><b>${m.streak}</b><span>streak</span></div><div><b>${m.total}</b><span>instances</span></div>`;
+  const icon=s=>s==='done'?'✓':s==='partly'?'◐':s==='skipped'?'✕':s==='cancelled'?'⊘':'○';
+  const rows=[...instances].sort((a,b)=>a.startIso>b.startIso?-1:1).map(x=>`<div class="tline">
+    <div class="sticon ${esc(x.status)}">${icon(x.status)}</div>
+    <div style="flex:1;min-width:0">
+      <div class="row"><b>${esc(x.date)}</b><span class="mut">${esc(x.start)}–${esc(x.end)}</span></div>
+      ${x.notePreview?`<div class="mut" style="margin-top:2px;word-break:break-word">${esc(x.notePreview)}</div>`:''}
+    </div>
+  </div>`).join('');
+  $('#srList').innerHTML=rows||'<div class="empty">No occurrences found.</div>';
+}
+
+async function openSeries(seriesId){
+  if(!seriesId)return;
+  const local=EV().filter(e=>e.seriesId===seriesId||e.eventId===seriesId);
+  $('#srTitle').textContent=(local[0]&&local[0].title)||'Series';
+  renderSeriesBody(local);
+  $('#seriesDlg').showModal();
+  try{
+    const res=await api('getSeries',{seriesId});
+    if($('#seriesDlg').open&&res.instances){
+      if(res.instances[0])$('#srTitle').textContent=res.instances[0].title;
+      renderSeriesBody(res.instances);
+    }
+  }catch(e){}
 }
 
 // ---- Create / edit event ----
@@ -359,42 +587,84 @@ async function saveEv(){
   catch(e){showErr(e);$('#evDlg').close()}
   $('#eSave').disabled=false}
 
-// ---- Review ----
+// ---- Review (Phase 5: Dashboards 2 & 3) ----
 function range(){
   const today=TODAY(),t=parse(today);
   if(S.period==='week'){const mon=addDays(today,-((t.getUTCDay()+6)%7)+S.offset*7);return[mon,addDays(mon,6),7]}
   if(S.period==='month'){const a=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+S.offset,1)),b=new Date(Date.UTC(a.getUTCFullYear(),a.getUTCMonth()+1,0));return[`${a.getUTCFullYear()}-${pad(a.getUTCMonth()+1)}-01`,`${b.getUTCFullYear()}-${pad(b.getUTCMonth()+1)}-${pad(b.getUTCDate())}`,b.getUTCDate()]}
   const y=t.getUTCFullYear()+S.offset;return[`${y}-01-01`,`${y}-12-31`,365]}
-function streak(){let d=TODAY(),n=0;const has=x=>evs(x,x).some(finished);if(!has(d))d=addDays(d,-1);while(has(d)){n++;d=addDays(d,-1)}return n}
+
 function vReview(){
-  const[from,to,nd]=range(),list=evs(from,to);
+  const[from,to,nd]=range(),list=evs(from,to),blocks=list.filter(isBlock);
   const counted=list.filter(e=>e.status!=='unresolved'||isPast(e)),nDone=list.filter(finished).length;
-  const rate=counted.length?Math.round(counted.filter(finished).length/counted.length*100):0,total=list.reduce((a,e)=>a+credit(e),0);
-  const by={};list.forEach(e=>by[e.calId]=(by[e.calId]||0)+credit(e));
+  const rate=counted.length?Math.round(counted.filter(finished).length/counted.length*100):0,total=blocks.reduce((a,e)=>a+credit(e),0);
+  const by={};blocks.forEach(e=>by[e.calId]=(by[e.calId]||0)+credit(e));
   const ids=TRACKED().map(c=>c.id);Object.keys(by).forEach(k=>{if(by[k]>0&&!ids.includes(k))ids.push(k)});
   const mx=Math.max(1,...ids.map(k=>Math.max(by[k]||0,cal(k).hoursPerWeek*nd/7)));
   const rows=ids.map(k=>{const c=cal(k),got=by[k]||0,tg=(c.hoursPerWeek||0)*nd/7;
     return `<div class="area"><div class="h"><span style="color:var(--ink)"><span class="dot" style="background:${c.color}"></span>${esc(c.name)}</span><span>${hrs(got)} h${tg?` of ${hrs(tg)} h target`:''}</span></div>
     <div class="track"><i style="width:${got/mx*100}%;background:${c.color}"></i>${tg?`<u style="left:${Math.min(100,tg/mx*100)}%"></u>`:''}</div></div>`}).join('');
-  let cols=[];
-  if(S.period==='year'){const y=from.slice(0,4);for(let m=0;m<12;m++){const p=`${y}-${pad(m+1)}`;cols.push(['JFMAMJJASOND'[m],list.filter(e=>e.date.startsWith(p)).reduce((a,e)=>a+credit(e),0)])}}
-  else for(let i=0;i<nd;i++){const d=addDays(from,i);cols.push([S.period==='week'?fmtDay(d,{weekday:'short'}).slice(0,2):String(i+1),list.filter(e=>e.date===d).reduce((a,e)=>a+credit(e),0)])}
-  const cm=Math.max(1,...cols.map(c=>c[1]));
-  const bars=cols.map(c=>`<div class="${c[1]?'':'z'}" style="height:${Math.max(3,c[1]/cm*100)}%" title="${hrs(c[1])} h"></div>`).join('');
-  const lbl=cols.map((c,i)=>`<span>${S.period==='month'&&i%2?'':c[0]}</span>`).join('');
+
+  // Dashboard 3: Recurring series rate & streak + slipCount >= 3
+  const seriesMap={};
+  EV().forEach(e=>{
+    const sid=e.seriesId||e.eventId;
+    if(!seriesMap[sid])seriesMap[sid]=[];
+    seriesMap[sid].push(e);
+  });
+  const recurring=Object.entries(seriesMap)
+    .filter(([sid,arr])=>arr.length>=2||(arr[0]&&arr[0].seriesId!==arr[0].eventId))
+    .map(([sid,arr])=>({sid,title:arr[arr.length-1].title,...seriesMetrics(arr)}))
+    .sort((a,b)=>b.streak-a.streak||b.rate-a.rate);
+
+  const seriesHtml=recurring.map(s=>`<div class="srow" onclick="openSeries('${esc(s.sid)}')">
+    <span style="font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.title)}</span>
+    <span class="mut" style="white-space:nowrap">${s.rate}% (30d) · ${s.streak} streak</span>
+  </div>`).join('');
+
+  const slipped=EV().filter(e=>e.slipCount>=3&&e.status==='unresolved')
+    .sort((a,b)=>b.slipCount-a.slipCount);
+  const slippedHtml=slipped.map(e=>`<div class="srow" data-id="${esc(e.eventId||e.key)}" onclick="openDetailById(this.dataset.id)">
+    <span style="font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.title)}</span>
+    <span class="slip hi">Moved ${e.slipCount}×</span>
+  </div>`).join('');
+
+  const calBoxes=ids.map(k=>{
+    const c=cal(k),items=list.filter(e=>e.calId===k&&finished(e));
+    const cards=items.map(e=>`<div class="mini-card" data-id="${esc(e.eventId||e.key)}" onclick="openDetailById(this.dataset.id)">
+      <div class="t" title="${esc(e.title)}">${esc(e.title)}</div>
+      <div class="m">${esc(e.date.slice(5))} · ${isBlock(e)?hrs(credit(e))+'h':'Nudge'}</div>
+    </div>`).join('');
+    return `<div class="cal-box" style="--c:${c.color}">
+      <div class="row"><b><span class="dot" style="background:${c.color}"></span>${esc(c.name)}</b><span class="mut">${hrs(by[k]||0)} h · ${items.length}</span></div>
+      ${cards?`<div class="item-grid">${cards}</div>`:'<div class="mut" style="margin-top:8px">No completed items in this period.</div>'}
+    </div>`;
+  }).join('');
+
   const title=S.period==='week'?`${fmtDay(from,{day:'numeric',month:'short'})} – ${fmtDay(to,{day:'numeric',month:'short'})}`:S.period==='month'?fmtDay(from,{month:'long',year:'numeric'}):from.slice(0,4);
-  const st=streak();
   $('#view').innerHTML=`<div class="seg">${['week','month','year'].map(p=>`<button class="${S.period===p?'on':''}" onclick="S.period='${p}';S.offset=0;draw()">${p[0].toUpperCase()+p.slice(1)}</button>`).join('')}</div>
   <div class="nav"><button class="btn" onclick="S.offset--;draw()" aria-label="Earlier">‹</button><b>${title}</b><button class="btn" onclick="S.offset++;draw()" ${S.offset>=0?'disabled':''} aria-label="Later">›</button></div>
-  <div class="sum"><div><b>${hrs(total)} h</b><span>done</span></div><div><b>${nDone}</b><span>things done</span></div><div><b>${rate}%</b><span>of marked or past</span></div></div>
-  <div class="ledger"><b>Hours done per ${S.period==='year'?'month':'day'}</b><div class="days">${bars}</div><div class="dl">${lbl}</div><div class="mut" style="margin-top:8px">Current streak: ${st} day${st===1?'':'s'} with something done</div></div>
-  <div class="ledger"><div class="row" style="margin-bottom:10px"><b>Where the time went</b><button class="btn" onclick="openCals()">Calendars and targets</button></div>${rows||'<div class="empty">No calendars yet. Tap Sync.</div>'}</div>`;
+  <div class="sum"><div><b>${hrs(total)} h</b><span>blocks done</span></div><div><b>${nDone}</b><span>things done</span></div><div><b>${rate}%</b><span>of marked or past</span></div></div>
+  <div class="ledger"><div class="row" style="margin-bottom:10px"><b>Hours vs target (blocks only)</b><button class="btn sm" onclick="openCals()">Calendars</button></div>${rows||'<div class="empty">No calendars yet. Tap Sync.</div>'}</div>
+  <div class="cal-grid">${calBoxes}</div>
+  <div class="ledger"><b>Recurring series (30d rate & streak)</b><div style="margin-top:8px">${seriesHtml||'<div class="mut">No recurring events synced yet.</div>'}</div></div>
+  <div class="ledger"><b>Moved 3+ times (do it or drop it)</b><div style="margin-top:8px">${slippedHtml||'<div class="mut">Nothing stuck — no unresolved events moved 3+ times.</div>'}</div></div>`;
 }
+
 function openCals(){
-  $('#tgtBody').innerHTML=CALS().map((c,i)=>`<div class="tg"><input type="checkbox" id="ct${i}" ${c.tracked?'checked':''} aria-label="Track ${esc(c.name)}"><label for="ct${i}" style="margin:0"><span class="dot" style="background:${c.color}"></span>${esc(c.name)}</label><input type="number" id="ch${i}" min="0" step="0.5" value="${c.hoursPerWeek}" aria-label="Hours per week for ${esc(c.name)}"></div>`).join('')||'<p class="mut">No calendars found. Sync first.</p>';
+  $('#tgtBody').innerHTML=CALS().map((c,i)=>`<div class="tg">
+    <input type="checkbox" id="ct${i}" ${c.tracked?'checked':''} aria-label="Track ${esc(c.name)}">
+    <label for="ct${i}" style="margin:0"><span class="dot" style="background:${c.color}"></span>${esc(c.name)}</label>
+    <input type="number" id="ch${i}" min="0" step="0.5" value="${c.hoursPerWeek}" aria-label="Hours per week for ${esc(c.name)}">
+    <select id="ck${i}" aria-label="Default kind for ${esc(c.name)}">
+      <option value="" ${!c.defaultKind?'selected':''}>Auto</option>
+      <option value="block" ${c.defaultKind==='block'?'selected':''}>Block</option>
+      <option value="nudge" ${c.defaultKind==='nudge'?'selected':''}>Nudge</option>
+    </select>
+  </div>`).join('')||'<p class="mut">No calendars found. Sync first.</p>';
   $('#tgtDlg').showModal()}
 async function saveCals(){
-  const list=CALS().map((c,i)=>({id:c.id,tracked:$('#ct'+i).checked,hoursPerWeek:Number($('#ch'+i).value)||0}));
+  const list=CALS().map((c,i)=>({id:c.id,tracked:$('#ct'+i).checked,hoursPerWeek:Number($('#ch'+i).value)||0,defaultKind:$('#ck'+i).value}));
   try{const j=await api('setCalendars',{calendars:list});S.data.calendars=j.calendars;save();$('#tgtDlg').close();toast('Saved');draw()}catch(e){showErr(e)}}
 
 // ---- Sync ----
@@ -403,5 +673,9 @@ async function syncCal(){
   try{const j=await api('sync');setData(j);toast(`Synced: ${j.synced.added} new, ${j.synced.updated} updated`)}catch(e){showErr(e)}
   $('#sync').disabled=false}
 
+window.addEventListener('hashchange',()=>{
+  const id=readDeepEvent();
+  if(id){if(S.token&&S.data)openDetailById(id);else S.pendingEventId=id}
+});
 draw();gInit();if(S.token)load();
 </script></body></html>

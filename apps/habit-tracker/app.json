@@ -6,7 +6,8 @@
   "storageKeys": [
     "hl_token",
     "hl_user",
-    "hl_cache"
+    "hl_cache",
+    "hl_notes"
   ],
   "hide": [
     "[onclick^=logout]"
