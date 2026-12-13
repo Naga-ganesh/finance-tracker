@@ -67,11 +67,23 @@ h1{font-size:20px;margin:0}
 .mini-card{background:#F8FAFB;border:1px solid var(--line);border-radius:8px;padding:8px;cursor:pointer;min-width:0}
 .mini-card .t{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini-card .m{font-size:12px;color:var(--mut);margin-top:2px}
+.cal-wrap{overflow-x:auto;margin-bottom:12px}
+.cal-hdr{display:grid;grid-template-columns:repeat(7,minmax(105px,1fr));gap:6px;margin-bottom:6px;font-size:12px;font-weight:700;color:var(--mut);text-align:center}
+.cal-month{display:grid;grid-template-columns:repeat(7,minmax(105px,1fr));gap:6px}
+.cal-day{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px;min-height:110px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.cal-day.today{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.cal-day.dim{background:#F4F6F8;opacity:.65}
+.cal-day-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;margin-bottom:2px}
+.cal-add{border:1px solid var(--line);background:#F7F9FA;border-radius:6px;width:24px;height:24px;display:grid;place-items:center;font-weight:700;color:var(--acc);padding:0;line-height:1}
+.cal-ev{background:#F8FAFB;border:1px solid var(--line);border-left:3px solid var(--c,#999);border-radius:6px;padding:4px 5px;font-size:11px;cursor:pointer;display:flex;align-items:center;gap:4px;min-width:0}
+.cal-ev span.ttl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.cal-year{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
 @media(min-width:900px){
   main{max-width:1280px;padding:16px 24px 92px}
   .today-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:16px;align-items:start}
   .cal-grid{grid-template-columns:repeat(2,1fr)}
   .item-grid{grid-template-columns:repeat(4,1fr)}
+  .cal-year{grid-template-columns:repeat(4,1fr)}
 }
 dialog{border:0;border-radius:14px;padding:18px;width:min(460px,94vw);max-height:92vh;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 dialog::backdrop{background:rgba(22,32,42,.45)}
@@ -191,7 +203,7 @@ function readDeepEvent(){
 }
 
 let S={
-  tab:'today',day:TODAY(),period:'week',offset:0,
+  tab:'today',day:TODAY(),period:'week',offset:0,reviewMode:'default',
   editKey:'',moveKey:'',detailEventId:'',showStale:false,dur:30,lastCal:'',
   pendingEventId:readDeepEvent(),lastTodaySync:0,
   token:localStorage.getItem('hl_token')||'',
@@ -552,6 +564,7 @@ async function openSeries(seriesId){
 
 // ---- Create / edit event ----
 function fillCals(sel){$('#eCal').innerHTML=CALS().filter(c=>c.tracked||c.id===sel).map(c=>`<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>${esc(c.name)}</option>`).join('')}
+function openEvDate(ymdStr){S.day=ymdStr;openEv('')}
 function openEv(key){
   S.editKey=key||'';
   const e=key?((S.data.events||[]).find(x=>x.key===key)):null;
@@ -631,25 +644,75 @@ function vReview(){
 
   const stSym=s=>s==='done'?'✓':s==='partly'||s==='partial'?'◐':s==='skipped'?'✕':s==='cancelled'?'⊘':'○';
   const calBoxes=ids.map(k=>{
-    const c=cal(k),items=list.filter(e=>e.calId===k&&finished(e));
+    const c=cal(k),items=list.filter(e=>e.calId===k);
     const cards=items.map(e=>`<div class="mini-card" data-id="${esc(e.eventId||e.key)}" onclick="openDetailById(this.dataset.id)">
       <div class="row" style="gap:4px"><div class="t" title="${esc(e.title)}" style="flex:1">${esc(e.title)}</div><span class="sticon ${esc(e.status)}" style="width:18px;height:18px;font-size:11px" title="${esc(e.status)}">${stSym(e.status)}</span></div>
-      <div class="m">${esc(e.date.slice(5))} · ${isBlock(e)?hrs(credit(e))+'h':'Nudge'}</div>
+      <div class="m">${esc(e.date.slice(5))} · ${isBlock(e)?hrs(e.hours)+'h':'Nudge'}</div>
     </div>`).join('');
     return `<div class="cal-box" style="--c:${c.color}">
       <div class="row"><b><span class="dot" style="background:${c.color}"></span>${esc(c.name)}</b><span class="mut">${hrs(by[k]||0)} h · ${items.length}</span></div>
-      ${cards?`<div class="item-grid">${cards}</div>`:'<div class="mut" style="margin-top:8px">No completed items in this period.</div>'}
+      ${cards?`<div class="item-grid">${cards}</div>`:'<div class="mut" style="margin-top:8px">No events in this period.</div>'}
     </div>`;
   }).join('');
 
+  const modeToggle=`<div class="seg" style="margin-bottom:8px">
+    <button class="${S.reviewMode==='default'?'on':''}" onclick="S.reviewMode='default';draw()">Default view</button>
+    <button class="${S.reviewMode==='calendar'?'on':''}" onclick="S.reviewMode='calendar';draw()">Calendar view</button>
+  </div>`;
+
+  let calViewHtml='';
+  if(S.reviewMode==='calendar'){
+    const today=TODAY();
+    const dayCell=(d,dim)=>{
+      const dayEvs=list.filter(e=>e.date===d);
+      const evHtml=dayEvs.map(e=>{
+        const c=cal(e.calId);
+        return `<div class="cal-ev" style="--c:${c.color}" data-id="${esc(e.eventId||e.key)}" onclick="openDetailById(this.dataset.id)" title="${esc(e.start+' '+e.title+' ('+e.status+')')}">
+          <span class="sticon ${esc(e.status)}" style="width:16px;height:16px;font-size:10px">${stSym(e.status)}</span>
+          <span class="ttl">${esc(e.title)}</span>
+        </div>`;
+      }).join('');
+      return `<div class="cal-day ${d===today?'today':''} ${dim?'dim':''}">
+        <div class="cal-day-top"><span>${Number(d.slice(8))}</span><button class="cal-add" onclick="openEvDate('${d}')" aria-label="New event on ${d}">+</button></div>
+        ${evHtml}
+      </div>`;
+    };
+    if(S.period==='week'){
+      const cells=[];for(let i=0;i<7;i++)cells.push(dayCell(addDays(from,i),false));
+      calViewHtml=`<div class="cal-wrap"><div class="cal-hdr"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div class="cal-month">${cells.join('')}</div></div>`;
+    }else if(S.period==='month'){
+      const firstDow=(parse(from).getUTCDay()+6)%7;
+      const cells=[];
+      for(let i=firstDow;i>0;i--)cells.push(dayCell(addDays(from,-i),true));
+      for(let i=0;i<nd;i++)cells.push(dayCell(addDays(from,i),false));
+      const rem=(7-(cells.length%7))%7;
+      for(let i=1;i<=rem;i++)cells.push(dayCell(addDays(to,i),true));
+      calViewHtml=`<div class="cal-wrap"><div class="cal-hdr"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div class="cal-month">${cells.join('')}</div></div>`;
+    }else{
+      const y=Number(from.slice(0,4)),curM=Number(today.slice(0,4))*12+Number(today.slice(5,7))-1;
+      const months=[];
+      for(let m=0;m<12;m++){
+        const p=`${y}-${pad(m+1)}`,mEvs=list.filter(e=>e.date.startsWith(p));
+        const mDone=mEvs.filter(finished).length,mHrs=mEvs.filter(isBlock).reduce((a,e)=>a+credit(e),0);
+        const off=(y*12+m)-curM;
+        months.push(`<div class="cal-box" style="--c:var(--acc);cursor:pointer" onclick="S.period='month';S.offset=${off};draw()">
+          <div class="row"><b>${fmtDay(p+'-01',{month:'long'})}</b><span class="mut">${hrs(mHrs)} h</span></div>
+          <div class="mut" style="margin-top:4px">${mDone} done of ${mEvs.length} events</div>
+        </div>`);
+      }
+      calViewHtml=`<div class="cal-year">${months.join('')}</div>`;
+    }
+  }
+
   const title=S.period==='week'?`${fmtDay(from,{day:'numeric',month:'short'})} – ${fmtDay(to,{day:'numeric',month:'short'})}`:S.period==='month'?fmtDay(from,{month:'long',year:'numeric'}):from.slice(0,4);
-  $('#view').innerHTML=`<div class="seg">${['week','month','year'].map(p=>`<button class="${S.period===p?'on':''}" onclick="S.period='${p}';S.offset=0;draw()">${p[0].toUpperCase()+p.slice(1)}</button>`).join('')}</div>
+  $('#view').innerHTML=`${modeToggle}<div class="seg">${['week','month','year'].map(p=>`<button class="${S.period===p?'on':''}" onclick="S.period='${p}';S.offset=0;draw()">${p[0].toUpperCase()+p.slice(1)}</button>`).join('')}</div>
   <div class="nav"><button class="btn" onclick="S.offset--;draw()" aria-label="Earlier">‹</button><b>${title}</b><button class="btn" onclick="S.offset++;draw()" ${S.offset>=0?'disabled':''} aria-label="Later">›</button></div>
-  <div class="sum"><div><b>${hrs(total)} h</b><span>blocks done</span></div><div><b>${nDone}</b><span>things done</span></div><div><b>${rate}%</b><span>of marked or past</span></div></div>
+  <div class="sum"><div><b>${hrs(total)} h</b><span>blocks done</span></div><div><b>${nDone}</b><span>done (incl. nudges)</span></div><div><b>${rate}%</b><span>of marked or past</span></div></div>
+  ${S.reviewMode==='calendar'?calViewHtml:`
   <div class="ledger"><div class="row" style="margin-bottom:10px"><b>Hours vs target (blocks only)</b><button class="btn sm" onclick="openCals()">Calendars</button></div>${rows||'<div class="empty">No calendars yet. Tap Sync.</div>'}</div>
   <div class="cal-grid">${calBoxes}</div>
   <div class="ledger"><b>Recurring series (30d rate & streak)</b><div style="margin-top:8px">${seriesHtml||'<div class="mut">No recurring events synced yet.</div>'}</div></div>
-  <div class="ledger"><b>Moved 3+ times (do it or drop it)</b><div style="margin-top:8px">${slippedHtml||'<div class="mut">Nothing stuck — no unresolved events moved 3+ times.</div>'}</div></div>`;
+  <div class="ledger"><b>Moved 3+ times (do it or drop it)</b><div style="margin-top:8px">${slippedHtml||'<div class="mut">Nothing stuck — no unresolved events moved 3+ times.</div>'}</div></div>`}`;
 }
 
 function openCals(){
