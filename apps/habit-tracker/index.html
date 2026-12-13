@@ -629,10 +629,11 @@ function vReview(){
     <span class="slip hi">Moved ${e.slipCount}×</span>
   </div>`).join('');
 
+  const stSym=s=>s==='done'?'✓':s==='partly'||s==='partial'?'◐':s==='skipped'?'✕':s==='cancelled'?'⊘':'○';
   const calBoxes=ids.map(k=>{
     const c=cal(k),items=list.filter(e=>e.calId===k&&finished(e));
     const cards=items.map(e=>`<div class="mini-card" data-id="${esc(e.eventId||e.key)}" onclick="openDetailById(this.dataset.id)">
-      <div class="t" title="${esc(e.title)}">${esc(e.title)}</div>
+      <div class="row" style="gap:4px"><div class="t" title="${esc(e.title)}" style="flex:1">${esc(e.title)}</div><span class="sticon ${esc(e.status)}" style="width:18px;height:18px;font-size:11px" title="${esc(e.status)}">${stSym(e.status)}</span></div>
       <div class="m">${esc(e.date.slice(5))} · ${isBlock(e)?hrs(credit(e))+'h':'Nudge'}</div>
     </div>`).join('');
     return `<div class="cal-box" style="--c:${c.color}">
