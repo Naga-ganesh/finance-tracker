@@ -107,7 +107,7 @@ textarea{resize:vertical}
 <section id="app" hidden>
   <div class="row"><h1>Day Ledger</h1>
     <div class="row"><button class="btn" id="sync" onclick="syncCal()">Sync</button><button class="btn" onclick="logout()">Log out</button></div></div>
-  <div class="tabs"><button id="tt" onclick="S.tab='today';draw()">Today</button><button id="tr" onclick="S.tab='review';draw()">Review</button></div>
+  <div class="tabs"><button id="tt" onclick="S.tab='today';draw()">Today</button><button id="tr" onclick="S.tab='review';draw()">Review</button><button id="tn" onclick="openNotesTab()">Notes</button></div>
   <div id="msg"></div>
   <div id="view"></div>
 </section></main>
@@ -205,7 +205,7 @@ function readDeepEvent(){
 let S={
   tab:'today',day:TODAY(),period:'week',offset:0,reviewMode:'default',
   editKey:'',moveKey:'',detailEventId:'',showStale:false,dur:30,lastCal:'',
-  pendingEventId:readDeepEvent(),lastTodaySync:0,
+  pendingEventId:readDeepEvent(),lastTodaySync:0,editSeq:0,noteQuery:'',notesList:null,
   token:localStorage.getItem('hl_token')||'',
   user:localStorage.getItem('hl_user')||'',
   data:lsGet('hl_cache',null),
@@ -225,12 +225,15 @@ const saveNotesCache=()=>{try{localStorage.setItem('hl_notes',JSON.stringify(S.n
 function setData(j){S.data={events:(j.events||[]).map(normEv),calendars:j.calendars||[]};save();draw()}
 
 async function load(){
+  const seq=S.editSeq;
   try{
     showErr(null);
-    setData(await api('data'));
+    const d=await api('data');
+    if(S.editSeq===seq)setData(d);
     if(Date.now()-S.lastTodaySync>120000){
       S.lastTodaySync=Date.now();
-      api('syncToday').then(j=>{if(j&&j.events)setData(j)}).catch(()=>{});
+      const seq2=S.editSeq;
+      api('syncToday').then(j=>{if(j&&j.events&&S.editSeq===seq2)setData(j)}).catch(()=>{});
     }
   }catch(e){showErr(e)}
 }
@@ -280,9 +283,9 @@ function draw(){
   CM={};CALS().forEach(c=>CM[c.id]=c);
   if(!S.token){$('#login').hidden=false;$('#app').hidden=true;$('#add').hidden=true;return}
   $('#login').hidden=true;$('#app').hidden=false;$('#add').hidden=false;
-  $('#tt').className=S.tab==='today'?'on':'';$('#tr').className=S.tab==='review'?'on':'';
+  $('#tt').className=S.tab==='today'?'on':'';$('#tr').className=S.tab==='review'?'on':'';$('#tn').className=S.tab==='notes'?'on':'';
   if(!S.data){$('#view').innerHTML='<p class="empty">Loading your ledger…</p>';return}
-  S.tab==='today'?vToday():vReview();
+  S.tab==='today'?vToday():S.tab==='review'?vReview():vNotes();
   if(S.pendingEventId){const id=S.pendingEventId;S.pendingEventId='';openDetailById(id)}
 }
 
@@ -359,16 +362,17 @@ function goDay(n){S.day=addDays(S.day,n);draw()}
 async function setSt(key,st,actualMin){
   const e=((S.data&&S.data.events)||[]).find(x=>x.key===key||x.eventId===key);if(!e)return;
   const prev=e.status,prevMin=e.actualMinutes,next=actualMin!==undefined?st:(prev===st?'unresolved':st);
+  S.editSeq++;
   e.status=next;
   if(actualMin!==undefined)e.actualMinutes=actualMin;
-  draw();
+  save();draw();
   if($('#detailDlg').open&&S.detailEventId===(e.eventId||e.key))renderDetailControls(e);
   try{
     const payload={eventId:e.eventId||e.key,key:e.key,status:next};
     if(actualMin!==undefined)payload.actualMinutes=actualMin;
     await api('setStatus',payload);save();
   }catch(err){
-    e.status=prev;e.actualMinutes=prevMin;draw();
+    e.status=prev;e.actualMinutes=prevMin;save();draw();
     if($('#detailDlg').open&&S.detailEventId===(e.eventId||e.key))renderDetailControls(e);
     toast(err.message||'Failed to save status');
   }
@@ -377,11 +381,12 @@ async function setSt(key,st,actualMin){
 async function toggleKind(key){
   const e=((S.data&&S.data.events)||[]).find(x=>x.key===key||x.eventId===key);if(!e)return;
   const prev=e.kind,next=isBlock(e)?'nudge':'block';
-  e.kind=next;draw();
+  S.editSeq++;
+  e.kind=next;save();draw();
   if($('#detailDlg').open&&S.detailEventId===(e.eventId||e.key))renderDetailControls(e);
   try{await api('setKind',{eventId:e.eventId||e.key,key:e.key,kind:next});save()}
   catch(err){
-    e.kind=prev;draw();
+    e.kind=prev;save();draw();
     if($('#detailDlg').open&&S.detailEventId===(e.eventId||e.key))renderDetailControls(e);
     toast(err.message||'Failed to update kind');
   }
@@ -396,6 +401,7 @@ async function changeCalSel(sel){
 // ---- Move (reschedule) ----
 function openMove(key){
   const e=((S.data&&S.data.events)||[]).find(x=>x.key===key||x.eventId===key);if(!e)return;
+  if($('#detailDlg').open)$('#detailDlg').close();
   S.moveKey=e.key;
   $('#mvTitle').textContent=`${e.title} (${e.date} ${e.start}–${e.end})`;
   $('#mvDate').value=e.date;$('#mvTime').value=e.start;
@@ -419,6 +425,7 @@ function submitPickMove(){
 }
 async function execMove(e,nextStartMs,nextEndMs){
   const snap={...e};
+  S.editSeq++;
   const newStartIso=istIso(nextStartMs),newEndIso=istIso(nextEndMs);
   e.date=istYmd(nextStartMs);e.start=istHm(nextStartMs);
   e.endDate=istYmd(nextEndMs);e.end=istHm(nextEndMs);
@@ -512,9 +519,54 @@ async function flushNote(eventId,text){
     await api('saveNote',{eventId,seriesId:e?e.seriesId:eventId,text});
     if(S.detailEventId===eventId)$('#dNoteState').textContent='Saved';
     noteDirty=false;
+    S.notesList=null;
   }catch(err){
     if(S.detailEventId===eventId)$('#dNoteState').textContent='Error saving';
   }
+}
+
+// ---- Notes View (categorised by calendar + event name) ----
+async function openNotesTab(){
+  S.tab='notes';draw();
+  try{
+    const res=await api('getAllNotes');
+    S.notesList=res.notes||[];
+    S.notesList.forEach(n=>{S.notes[n.eventId]=n.text});
+    saveNotesCache();
+    if(S.tab==='notes')vNotes();
+  }catch(e){}
+}
+
+function vNotes(){
+  const stSym=s=>s==='done'?'✓':s==='partly'||s==='partial'?'◐':s==='skipped'?'✕':s==='cancelled'?'⊘':'○';
+  let list=S.notesList;
+  if(!list){
+    list=Object.entries(S.notes||{}).filter(([,t])=>t&&String(t).trim()).map(([id,text])=>{
+      const e=findById(id),c=e?cal(e.calId):{name:'Other',color:'#7A8794'};
+      return{eventId:id,text,title:e?e.title:'Event '+id,calId:e?e.calId:'other',calendarName:c.name,date:e?e.date:'',start:e?e.start:'',status:e?e.status:'unresolved'};
+    });
+  }
+  const q=S.noteQuery.trim().toLowerCase();
+  const filtered=q?list.filter(n=>(n.title||'').toLowerCase().includes(q)||(n.text||'').toLowerCase().includes(q)||(n.calendarName||'').toLowerCase().includes(q)):list;
+  const groups={};
+  filtered.forEach(n=>{
+    const cid=n.calId||'other';
+    if(!groups[cid])groups[cid]={c:cal(cid),name:n.calendarName||cal(cid).name,items:[]};
+    groups[cid].items.push(n);
+  });
+  const boxes=Object.values(groups).map(g=>{
+    const cards=g.items.map(n=>`<div class="mini-card" data-id="${esc(n.eventId)}" onclick="openDetailById(this.dataset.id)">
+      <div class="row" style="gap:4px"><div class="t" title="${esc(n.title)}" style="flex:1">${esc(n.title)}</div><span class="sticon ${esc(n.status)}" style="width:18px;height:18px;font-size:11px">${stSym(n.status)}</span></div>
+      <div class="m">${n.date?esc(n.date)+(n.start?' · '+esc(n.start):''):'Note'}</div>
+      <div class="mut" style="margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap">${esc(n.text)}</div>
+    </div>`).join('');
+    return `<div class="cal-box" style="--c:${g.c.color}">
+      <div class="row"><b><span class="dot" style="background:${g.c.color}"></span>${esc(g.name)}</b><span class="mut">${g.items.length} note${g.items.length===1?'':'s'}</span></div>
+      <div class="item-grid">${cards}</div>
+    </div>`;
+  }).join('');
+  $('#view').innerHTML=`<div style="margin-bottom:12px"><input id="nSearch" placeholder="Search notes, events, or calendars…" value="${esc(S.noteQuery)}" oninput="S.noteQuery=this.value;vNotes();$('#nSearch').focus()"></div>
+  ${boxes?`<div class="cal-grid">${boxes}</div>`:'<div class="empty">No notes yet. Tap any event to add a note.</div>'}`;
 }
 
 // ---- Series View (Phase 4) ----
