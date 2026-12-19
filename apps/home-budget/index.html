@@ -1140,6 +1140,8 @@
       role: safeGet('hb_role'),
       view: 'items',
       loading: false,
+      syncing: false,
+      savingExpense: false,
       evQueue: [],
 
       month: '',
@@ -1433,7 +1435,7 @@
       const payload = {
         action,
         token: state.token,
-        ev: state.evQueue.splice(0, 30),
+        ev: action === 'add' ? [] : state.evQueue.splice(0, 30),
         ...extra
       };
 
@@ -1534,8 +1536,8 @@
     }
 
     async function refreshState(isOpen = false) {
-      if (!state.token) return;
-      state.loading = true;
+      if (!state.token || state.syncing) return;
+      state.syncing = true;
       render();
       try {
         const res = await api('state', { open: isOpen });
@@ -1543,7 +1545,7 @@
       } catch (err) {
         showToast(err.message || 'Could not sync', 'error');
       } finally {
-        state.loading = false;
+        state.syncing = false;
         render();
       }
     }
@@ -1620,7 +1622,8 @@
       }, 60);
     }
 
-    function closeExpenseModal() {
+    function closeExpenseModal(force = false) {
+      if (state.savingExpense && !force) return;
       document.getElementById('expenseModal').classList.remove('open');
       state.modalCat = null;
     }
@@ -1782,8 +1785,8 @@
             `}
           </div>
 
-          <button type="submit" ${state.loading ? 'disabled' : ''} class="btn-primary" style="margin-top:16px;">
-            ${state.loading ? 'Saving...' : `Add ${esc(target.item)} Expense`}
+          <button id="expenseSubmitButton" type="submit" ${state.savingExpense ? 'disabled' : ''} class="btn-primary" style="margin-top:16px;">
+            ${state.savingExpense ? 'Saving...' : `Add ${esc(target.item)} Expense`}
           </button>
         </form>
       `;
@@ -1817,33 +1820,41 @@
 
     async function submitExpense(e) {
       e.preventDefault();
+      if (state.savingExpense) return;
+
       const amount = Math.round((Number(state.modalAmount) || 0) * 100) / 100;
       if (!(amount > 0)) {
         showToast('Enter a valid amount', 'error');
         return;
       }
 
+      const item = state.modalCat;
+      const date = state.modalDate || todayISO();
       const encodedNote = encodeNoteMeta(state.modalNote, state.modalMode, state.modalBorrows);
-      state.loading = true;
-      renderExpenseModal();
+      state.savingExpense = true;
+      const submitButton = document.getElementById('expenseSubmitButton');
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = 'Saving...';
+      }
 
       try {
-        const res = await api('add', {
-          item: state.modalCat,
-          amount,
-          date: state.modalDate || todayISO(),
-          note: encodedNote
-        });
+        const res = await api('add', { item, amount, date, note: encodedNote });
         applyStatePayload(res);
         state.reportData = null;
         state.reportCache = {};
         safeRemove('hb_reports_cache');
-        closeExpenseModal();
-        showToast(`Added ${fmt(amount)} to ${res.recent?.[0]?.item || state.modalCat}`, 'success');
+        closeExpenseModal(true);
+        showToast(`Added ${fmt(amount)} to ${res.recent?.[0]?.item || item}`, 'success');
       } catch (err) {
         showToast(err.message || 'Failed to add expense', 'error');
       } finally {
-        state.loading = false;
+        state.savingExpense = false;
+        const button = document.getElementById('expenseSubmitButton');
+        if (button) {
+          button.disabled = false;
+          button.textContent = `Add ${state.modalCat || item} Expense`;
+        }
         render();
       }
     }
@@ -2021,8 +2032,8 @@
               </div>
             </div>
             <div class="topbar-actions">
-              <button class="icon-btn" onclick="refreshState(false)" ${state.loading ? 'disabled' : ''}>
-                ${state.loading ? 'Syncing...' : 'Sync'}
+              <button class="icon-btn" onclick="refreshState(false)" ${state.syncing ? 'disabled' : ''}>
+                ${state.syncing ? 'Syncing...' : 'Sync'}
               </button>
               <button class="icon-btn danger" onclick="logout()">Sign Out</button>
             </div>
