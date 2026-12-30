@@ -1317,12 +1317,13 @@
     const savingsSyncedInSession = new Set();
 
     function isSavingsPoolItem(name) {
-      return normKey(name) === 'savingspool';
+      const k = normKey(name);
+      return k === 'savings pool' || k === 'savingspool';
     }
 
     function isSavingsCategory(name) {
       const k = normKey(name);
-      return k === 'savings' || k === 'savingspool';
+      return k === 'savings' || k === 'savings pool' || k === 'savingspool';
     }
 
     function listMonthsBetween(startMonth, endMonthExclusive) {
@@ -1510,7 +1511,20 @@
         };
       }).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff) || b.avgSpent - a.avgSpent);
 
-      return { months, rows };
+      const monthlyCap = Math.round((currentRawItems || [])
+        .filter(i => !isSavingsCategory(i.item))
+        .reduce((s, i) => s + (Number(i.budget) || 0), 0) * 100) / 100;
+      const totalSuggested = rows.reduce((s, r) => s + r.recommendedBudget, 0);
+      const capDiff = Math.round((totalSuggested - monthlyCap) * 100) / 100;
+
+      if (monthlyCap > 0 && totalSuggested > monthlyCap) {
+        const scale = monthlyCap / totalSuggested;
+        rows.forEach(r => {
+          r.cappedBudget = Math.round(r.recommendedBudget * scale);
+        });
+      }
+
+      return { months, rows, monthlyCap, totalSuggested, capDiff };
     }
 
     // Match an entry's month/date string against a target YYYY-MM month
@@ -2837,6 +2851,19 @@
                 No data from Dec 2026 onward yet.
               </div>
             ` : `
+              ${analyzer.monthlyCap > 0 ? `
+                <div style="margin-bottom:12px; padding:10px 12px; border-radius:12px; border:1px solid ${analyzer.capDiff > 0 ? '#fecdd3' : '#a7f3d0'}; background:${analyzer.capDiff > 0 ? '#fff1f2' : '#ecfdf5'};">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:13px;">
+                    <span>Monthly Cap: <strong>${fmt(analyzer.monthlyCap)}</strong></span>
+                    <span>Projected Total: <strong style="color:${analyzer.capDiff > 0 ? 'var(--danger)' : 'var(--primary)'};">${fmt(analyzer.totalSuggested)}</strong></span>
+                  </div>
+                  <div style="font-size:12px; font-weight:700; margin-top:4px; color:${analyzer.capDiff > 0 ? 'var(--danger)' : '#065f46'};">
+                    ${analyzer.capDiff > 0
+                      ? `Exceeding cap by ${fmt(analyzer.capDiff)} — increase monthly budget or trim categories below.`
+                      : `Within cap (${fmt(Math.abs(analyzer.capDiff))} spare under ${fmt(analyzer.monthlyCap)}).`}
+                  </div>
+                </div>
+              ` : ''}
               <div style="display:flex; flex-direction:column; gap:10px;">
                 ${analyzer.rows.map(r => {
                   const needsMore = r.diff > 0;
@@ -2853,7 +2880,7 @@
                         <span style="font-size:11px; font-weight:800; color:${diffColor};">${diffText}</span>
                       </div>
                       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:6px; font-size:12px; color:var(--text-muted);">
-                        <span>Current: <strong>${fmt(r.currentBudget)}</strong> → Suggested: <strong style="color:var(--text);">${fmt(r.recommendedBudget)}</strong>/mo</span>
+                        <span>Current: <strong>${fmt(r.currentBudget)}</strong> → Suggested: <strong style="color:var(--text);">${fmt(r.recommendedBudget)}</strong>/mo${r.cappedBudget != null ? ` (Cap-fit: <strong>${fmt(r.cappedBudget)}</strong>)` : ''}</span>
                         <span>
                           ${r.totalBorrowedIn > 0 ? `<span style="color:var(--danger);">+${fmt(r.totalBorrowedIn)} borrowed</span>` : ''}
                           ${r.totalBorrowedIn > 0 && r.totalLentOut > 0 ? ' · ' : ''}
