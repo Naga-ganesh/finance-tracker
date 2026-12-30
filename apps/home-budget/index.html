@@ -1318,8 +1318,15 @@
       if (!monthKey || !Array.isArray(rawItems)) return;
       const enriched = buildEnrichedModel(rawItems, recentEntries, monthKey);
       const sav = enriched.find(i => isSavingsCategory(i.item));
-      if (!sav) return;
-      state.savingsByMonth[monthKey] = Math.max(0, Math.round(sav.left * 100) / 100);
+      let monthSav = 0;
+      if (sav) {
+        monthSav = Math.max(0, Math.round(sav.left * 100) / 100);
+      } else {
+        const b = enriched.reduce((s, i) => s + i.budget, 0);
+        const sp = enriched.reduce((s, i) => s + i.spent, 0);
+        monthSav = Math.max(0, Math.round((b - sp) * 100) / 100);
+      }
+      state.savingsByMonth[monthKey] = monthSav;
       safeSet('hb_savings_by_month', JSON.stringify(state.savingsByMonth));
     }
 
@@ -1331,14 +1338,31 @@
         const sav = currentEnriched.find(i => isSavingsCategory(i.item));
         if (sav) {
           currentMonthSavings = Math.max(0, Math.round(sav.left * 100) / 100);
-          total += currentMonthSavings;
-          seen.add(currentMonth);
+        } else {
+          const b = currentEnriched.reduce((s, i) => s + i.budget, 0);
+          const sp = currentEnriched.reduce((s, i) => s + i.spent, 0);
+          currentMonthSavings = Math.max(0, Math.round((b - sp) * 100) / 100);
         }
+        total += currentMonthSavings;
+        seen.add(currentMonth);
       }
-      Object.entries(state.savingsByMonth || {}).forEach(([m, val]) => {
-        if (!seen.has(m)) total += Math.max(0, Number(val) || 0);
+      Object.entries(state.reportCache || {}).forEach(([m, rep]) => {
+        if (seen.has(m) || !rep || !Array.isArray(rep.items)) return;
+        const enr = buildEnrichedModel(rep.items, rep.recent || [], m);
+        const sav = enr.find(i => isSavingsCategory(i.item));
+        const val = sav
+          ? Math.max(0, Math.round(sav.left * 100) / 100)
+          : Math.max(0, Math.round((enr.reduce((s, i) => s + i.budget, 0) - enr.reduce((s, i) => s + i.spent, 0)) * 100) / 100);
+        total += val;
+        seen.add(m);
       });
-      return { total, currentMonthSavings };
+      Object.entries(state.savingsByMonth || {}).forEach(([m, val]) => {
+        if (!seen.has(m)) {
+          total += Math.max(0, Number(val) || 0);
+          seen.add(m);
+        }
+      });
+      return { total: Math.round(total * 100) / 100, currentMonthSavings };
     }
 
     // Match an entry's month/date string against a target YYYY-MM month
