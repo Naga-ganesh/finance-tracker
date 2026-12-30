@@ -1769,6 +1769,8 @@
           render();
         }
         await loadReport(targetM);
+      } else if (nextView === 'analyzer') {
+        await syncMissingSavingsMonths(state.month);
       } else if (nextView === 'admin' && state.role === 'admin') {
         await loadAdminData();
       }
@@ -2236,6 +2238,7 @@
       const tabs = [
         { id: 'items', label: 'Items' },
         { id: 'dashboard', label: 'Dashboard' },
+        { id: 'analyzer', label: 'Analyzer' },
         { id: 'recent', label: 'Recent' }
       ];
       if (state.role === 'admin') {
@@ -2811,6 +2814,63 @@
       `;
     }
 
+    function renderAnalyzerView() {
+      syncMissingSavingsMonths(state.month);
+      const analyzer = buildAnalyzerData(state.month, state.items, state.recent);
+      const rangeLabel = analyzer.months.length === 0
+        ? 'Dec 2026 onward'
+        : (analyzer.months.length === 1
+            ? analyzer.months[0]
+            : `${analyzer.months[0]} to ${analyzer.months[analyzer.months.length - 1]}`);
+
+      return `
+        <main class="main-content">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Budget Analyzer (Next Month Guide)</div>
+                <div class="panel-sub">Actual spend + borrows across ${esc(rangeLabel)} (${analyzer.months.length} ${analyzer.months.length === 1 ? 'month' : 'months'})</div>
+              </div>
+            </div>
+            ${analyzer.rows.length === 0 ? `
+              <div style="font-size:13px; color:var(--text-muted); padding:18px 0; text-align:center;">
+                No data from Dec 2026 onward yet.
+              </div>
+            ` : `
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                ${analyzer.rows.map(r => {
+                  const needsMore = r.diff > 0;
+                  const canTrim = r.diff < 0;
+                  const diffColor = needsMore ? 'var(--danger)' : (canTrim ? 'var(--primary)' : 'var(--text-muted)');
+                  const diffText = r.diff === 0 ? 'On target' : (needsMore ? `+${fmt(r.diff)} needed` : `-${fmt(Math.abs(r.diff))} spare`);
+                  return `
+                    <div style="border:1px solid var(--border); border-radius:12px; padding:10px 12px; background:var(--surface);">
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                        <div style="display:flex; align-items:center; gap:8px;">
+                          <span class="cat-dot" style="background:${r.color.hex};"></span>
+                          <strong style="font-size:13px;">${esc(r.item)}</strong>
+                        </div>
+                        <span style="font-size:11px; font-weight:800; color:${diffColor};">${diffText}</span>
+                      </div>
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:6px; font-size:12px; color:var(--text-muted);">
+                        <span>Current: <strong>${fmt(r.currentBudget)}</strong> → Suggested: <strong style="color:var(--text);">${fmt(r.recommendedBudget)}</strong>/mo</span>
+                        <span>
+                          ${r.totalBorrowedIn > 0 ? `<span style="color:var(--danger);">+${fmt(r.totalBorrowedIn)} borrowed</span>` : ''}
+                          ${r.totalBorrowedIn > 0 && r.totalLentOut > 0 ? ' · ' : ''}
+                          ${r.totalLentOut > 0 ? `<span style="color:var(--primary);">-${fmt(r.totalLentOut)} lent</span>` : ''}
+                          ${r.totalBorrowedIn === 0 && r.totalLentOut === 0 ? 'No borrows/lends' : ''}
+                        </span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </section>
+        </main>
+      `;
+    }
+
     function renderRecentView() {
       const modeMap = {};
       state.items.forEach(i => { modeMap[normKey(i.item)] = i.mode || 'GPay'; });
@@ -3042,6 +3102,7 @@
       let body = '';
       if (state.view === 'items') body = renderItemsView();
       else if (state.view === 'dashboard') body = renderDashboardView();
+      else if (state.view === 'analyzer') body = renderAnalyzerView();
       else if (state.view === 'recent') body = renderRecentView();
       else if (state.view === 'admin') body = renderAdminView();
 
