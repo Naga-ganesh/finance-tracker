@@ -1311,10 +1311,18 @@
     }
 
     const SAVINGS_START_MONTH = '2026-11';
+    const ANALYZER_START_MONTH = '2026-12';
+    const SAVINGS_POOL_NAME = 'Savings Pool';
+    const SAVINGS_POOL_COLOR = { hex: '#10b981', bg: '#ecfdf5', text: '#065f46', border: '#a7f3d0' };
     const savingsSyncedInSession = new Set();
 
+    function isSavingsPoolItem(name) {
+      return normKey(name) === 'savingspool';
+    }
+
     function isSavingsCategory(name) {
-      return normKey(name) === 'savings';
+      const k = normKey(name);
+      return k === 'savings' || k === 'savingspool';
     }
 
     function listMonthsBetween(startMonth, endMonthExclusive) {
@@ -1345,7 +1353,7 @@
             const resolvedMonth = res.month || m;
             state.reportCache[resolvedMonth] = { ...res, month: resolvedMonth };
             persistReportsCache();
-            captureMonthSavings(resolvedMonth, res.items, res.recent || []);
+            captureMonthSavings(resolvedMonth, res.items, res.entries || res.recent || []);
             updated = true;
           }
         } catch (_) {
@@ -1355,45 +1363,154 @@
       if (updated) render();
     }
 
+    function parseSavingsPoolEntries(rawEntries, targetMonth) {
+      return (rawEntries || [])
+        .filter(e => isSavingsPoolItem(e.item) && entryMatchesMonth(e, targetMonth))
+        .map(e => {
+          const meta = parseNoteMeta(e.note, 'GPay');
+          return {
+            ...e,
+            amount: Number(e.amount) || 0,
+            cleanNote: meta.cleanNote,
+            mode: meta.mode
+          };
+        });
+    }
+
     function captureMonthSavings(monthKey, rawItems, recentEntries = []) {
       if (!monthKey || monthKey < SAVINGS_START_MONTH || !Array.isArray(rawItems)) return;
       const enriched = buildEnrichedModel(rawItems, recentEntries, monthKey);
-      const sav = enriched.find(i => isSavingsCategory(i.item));
-      let monthSav = 0;
-      if (sav) {
-        monthSav = Math.max(0, Math.round(sav.left * 100) / 100);
-      } else {
-        const b = enriched.reduce((s, i) => s + i.budget, 0);
-        const sp = enriched.reduce((s, i) => s + i.spent, 0);
-        monthSav = Math.max(0, Math.round((b - sp) * 100) / 100);
-      }
+      const regularBudget = enriched.reduce((s, i) => s + i.budget, 0);
+      const regularSpent = enriched.reduce((s, i) => s + i.spent, 0);
+      const monthSav = Math.max(0, Math.round((regularBudget - regularSpent) * 100) / 100);
       state.savingsByMonth[monthKey] = monthSav;
       safeSet('hb_savings_by_month', JSON.stringify(state.savingsByMonth));
     }
 
-    function getAggregatedSavings(currentMonth) {
+    function getSavingsPoolState(currentMonth, currentRawEntries) {
       const byMonth = {};
+      const poolSpentByMonth = {};
+      const allPurchases = [];
+      const seenPurchaseIds = new Set();
+
+      const addPurchases = (entries, fallbackMonth) => {
+        parseSavingsPoolEntries(entries, null).forEach(p => {
+          const m = p.month || fallbackMonth || '';
+          if (m && m < SAVINGS_START_MONTH) return;
+          const sig = p.id ? String(p.id) : `${p.time}|${p.amount}|${p.user}|${p.cleanNote}`;
+          if (!seenPurchaseIds.has(sig)) {
+            seenPurchaseIds.add(sig);
+            allPurchases.push({ ...p, month: m });
+          }
+        });
+      };
+
       Object.entries(state.reportCache || {}).forEach(([m, rep]) => {
-        if (!m || m < SAVINGS_START_MONTH || (currentMonth && m >= currentMonth)) return;
-        if (!rep || !Array.isArray(rep.items)) return;
-        const enr = buildEnrichedModel(rep.items, rep.recent || [], m);
-        const sav = enr.find(i => isSavingsCategory(i.item));
-        const val = sav
-          ? Math.max(0, Math.round(sav.left * 100) / 100)
-          : Math.max(0, Math.round((enr.reduce((s, i) => s + i.budget, 0) - enr.reduce((s, i) => s + i.spent, 0)) * 100) / 100);
-        byMonth[m] = val;
+        if (!m || m < SAVINGS_START_MONTH || !rep) return;
+        const repEntries = Array.isArray(rep.entries) ? rep.entries : (rep.recent || []);
+        addPurchases(repEntries, m);
+        if (currentMonth && m >= currentMonth) return;
+        if (!Array.isArray(rep.items)) return;
+        const enr = buildEnrichedModel(rep.items, repEntries, m);
+        const saved = Math.max(0, Math.round((enr.reduce((s, i) => s + i.budget, 0) - enr.reduce((s, i) => s + i.spent, 0)) * 100) / 100);
+        const spEntries = parseSavingsPoolEntries(repEntries, m);
+        const spSpent = Math.round(spEntries.reduce((s, x) => s + x.amount, 0) * 100) / 100;
+        byMonth[m] = saved;
+        poolSpentByMonth[m] = spSpent;
       });
+
       Object.entries(state.savingsByMonth || {}).forEach(([m, val]) => {
         if (!m || m < SAVINGS_START_MONTH || (currentMonth && m >= currentMonth)) return;
         if (byMonth[m] == null) {
           byMonth[m] = Math.max(0, Math.round((Number(val) || 0) * 100) / 100);
+          poolSpentByMonth[m] = poolSpentByMonth[m] || 0;
         }
       });
-      const breakdown = Object.entries(byMonth)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([month, amount]) => ({ month, amount }));
-      const total = Math.round(breakdown.reduce((s, x) => s + x.amount, 0) * 100) / 100;
-      return { total, breakdown };
+
+      addPurchases(currentRawEntries, currentMonth);
+
+      const breakdown = Object.keys(byMonth)
+        .sort()
+        .map(m => ({ month: m, saved: byMonth[m], spent: poolSpentByMonth[m] || 0 }));
+
+      const prevSavedTotal = breakdown.reduce((s, x) => s + x.saved, 0);
+      const prevSpentTotal = breakdown.reduce((s, x) => s + x.spent, 0);
+      const poolBeforeCurrent = Math.round((prevSavedTotal - prevSpentTotal) * 100) / 100;
+
+      const currentEntries = parseSavingsPoolEntries(currentRawEntries, currentMonth);
+      const currentMonthSpent = Math.round(currentEntries.reduce((s, x) => s + x.amount, 0) * 100) / 100;
+      const left = Math.round((poolBeforeCurrent - currentMonthSpent) * 100) / 100;
+
+      allPurchases.sort((a, b) => String(b.time || '').localeCompare(String(a.time || '')));
+
+      return {
+        item: SAVINGS_POOL_NAME,
+        budget: poolBeforeCurrent,
+        spent: currentMonthSpent,
+        left,
+        isOver: left < 0,
+        lentOutTotal: 0,
+        mode: 'GPay',
+        color: SAVINGS_POOL_COLOR,
+        breakdown,
+        currentEntries,
+        allPurchases
+      };
+    }
+
+    function buildAnalyzerData(currentMonth, currentRawItems, currentRawEntries) {
+      const monthSnapshots = {};
+      Object.entries(state.reportCache || {}).forEach(([m, rep]) => {
+        if (!m || m < ANALYZER_START_MONTH || (currentMonth && m > currentMonth)) return;
+        if (!rep || !Array.isArray(rep.items)) return;
+        const entries = Array.isArray(rep.entries) ? rep.entries : (rep.recent || []);
+        monthSnapshots[m] = buildEnrichedModel(rep.items, entries, m);
+      });
+
+      if (currentMonth && currentMonth >= ANALYZER_START_MONTH && Array.isArray(currentRawItems) && currentRawItems.length > 0) {
+        monthSnapshots[currentMonth] = buildEnrichedModel(currentRawItems, currentRawEntries, currentMonth);
+      }
+
+      const months = Object.keys(monthSnapshots).sort();
+      const monthCount = months.length;
+      if (monthCount === 0) return { months: [], rows: [] };
+
+      const catMap = {};
+      months.forEach(m => {
+        monthSnapshots[m].forEach(c => {
+          const k = normKey(c.item);
+          if (!catMap[k]) {
+            catMap[k] = {
+              item: c.item,
+              color: c.color,
+              currentBudget: c.budget,
+              totalSpent: 0,
+              totalBorrowedIn: 0,
+              totalLentOut: 0,
+              monthsSeen: 0
+            };
+          }
+          catMap[k].item = c.item;
+          catMap[k].currentBudget = c.budget;
+          catMap[k].totalSpent += c.spent;
+          catMap[k].totalBorrowedIn += c.borrowedInTotal;
+          catMap[k].totalLentOut += c.lentOutTotal;
+          catMap[k].monthsSeen += 1;
+        });
+      });
+
+      const rows = Object.values(catMap).map(c => {
+        const avgSpent = Math.round((c.totalSpent / monthCount) * 100) / 100;
+        const diff = Math.round(avgSpent - c.currentBudget);
+        return {
+          ...c,
+          avgSpent,
+          recommendedBudget: Math.round(avgSpent),
+          diff
+        };
+      }).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff) || b.avgSpent - a.avgSpent);
+
+      return { months, rows };
     }
 
     // Match an entry's month/date string against a target YYYY-MM month
@@ -1693,9 +1810,16 @@
     // ============================================================================
     // ADD EXPENSE MODAL (GPay/Cash Toggle + Cross-Category Borrowing)
     // ============================================================================
-    function openExpenseModal(catName) {
+    function getModalTarget(catName) {
+      if (isSavingsPoolItem(catName)) {
+        return getSavingsPoolState(state.month, state.recent);
+      }
       const enriched = buildEnrichedModel(state.items, state.recent, state.month);
-      const target = enriched.find(c => normKey(c.item) === normKey(catName));
+      return enriched.find(c => normKey(c.item) === normKey(catName)) || null;
+    }
+
+    function openExpenseModal(catName) {
+      const target = getModalTarget(catName);
       if (!target) return;
 
       state.modalCat = target.item;
@@ -1769,11 +1893,14 @@
       const sheet = document.getElementById('expenseModalSheet');
       if (!sheet || !state.modalCat) return;
 
+      const isPool = isSavingsPoolItem(state.modalCat);
       const enriched = buildEnrichedModel(state.items, state.recent, state.month);
-      const target = enriched.find(c => normKey(c.item) === normKey(state.modalCat));
+      const target = isPool
+        ? getSavingsPoolState(state.month, state.recent)
+        : enriched.find(c => normKey(c.item) === normKey(state.modalCat));
       if (!target) return;
 
-      const donors = enriched.filter(c => normKey(c.item) !== normKey(target.item) && c.left > 0);
+      const donors = isPool ? [] : enriched.filter(c => normKey(c.item) !== normKey(target.item) && c.left > 0);
 
       sheet.innerHTML = `
         <div class="modal-head">
@@ -1835,46 +1962,50 @@
                    class="input" style="font-size:14px;" />
           </div>
 
-          <!-- Borrow Budget From Other Categories -->
-          <div class="borrow-box">
-            <div class="borrow-head">
-              <div>
-                <div style="font-size:12px; font-weight:800;">Borrow from other categories</div>
-                <div id="modalProjectionText" style="font-size:11px; color:var(--text-muted); margin-top:2px;"></div>
+          ${isPool ? `
+            <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;" id="modalProjectionText"></div>
+          ` : `
+            <!-- Borrow Budget From Other Categories -->
+            <div class="borrow-box">
+              <div class="borrow-head">
+                <div>
+                  <div style="font-size:12px; font-weight:800;">Borrow from other categories</div>
+                  <div id="modalProjectionText" style="font-size:11px; color:var(--text-muted); margin-top:2px;"></div>
+                </div>
+                <button type="button" id="coverExcessBtn" class="cover-btn" style="display:none;" onclick="autoCoverExcess()">
+                  Cover Excess
+                </button>
               </div>
-              <button type="button" id="coverExcessBtn" class="cover-btn" style="display:none;" onclick="autoCoverExcess()">
-                Cover Excess
-              </button>
-            </div>
 
-            ${donors.length === 0 ? `
-              <div style="font-size:12px; color:var(--text-muted); padding:6px 0;">
-                No other categories currently have remaining balance to borrow.
-              </div>
-            ` : `
-              <div class="donor-list">
-                ${donors.map(d => {
-                  const currentVal = state.modalBorrows[d.item] || '';
-                  return `
-                    <div class="donor-row">
-                      <div class="donor-info">
-                        <span class="cat-dot" style="background:${d.color.hex};"></span>
-                        <div style="min-width:0;">
-                          <div style="font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(d.item)}</div>
-                          <div style="font-size:11px; color:var(--text-muted);">${fmt(d.left)} available</div>
+              ${donors.length === 0 ? `
+                <div style="font-size:12px; color:var(--text-muted); padding:6px 0;">
+                  No other categories currently have remaining balance to borrow.
+                </div>
+              ` : `
+                <div class="donor-list">
+                  ${donors.map(d => {
+                    const currentVal = state.modalBorrows[d.item] || '';
+                    return `
+                      <div class="donor-row">
+                        <div class="donor-info">
+                          <span class="cat-dot" style="background:${d.color.hex};"></span>
+                          <div style="min-width:0;">
+                            <div style="font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(d.item)}</div>
+                            <div style="font-size:11px; color:var(--text-muted);">${fmt(d.left)} available</div>
+                          </div>
                         </div>
+                        <input type="number" step="1" min="0" max="${d.left}"
+                               value="${currentVal}"
+                               placeholder="0"
+                               oninput="updateDonorBorrow('${esc(d.item).replace(/'/g, "\\'")}', this.value, ${d.left})"
+                               class="donor-input" />
                       </div>
-                      <input type="number" step="1" min="0" max="${d.left}"
-                             value="${currentVal}"
-                             placeholder="0"
-                             oninput="updateDonorBorrow('${esc(d.item).replace(/'/g, "\\'")}', this.value, ${d.left})"
-                             class="donor-input" />
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            `}
-          </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+          `}
 
           <button id="expenseSubmitButton" type="submit" ${state.savingExpense ? 'disabled' : ''} class="btn-primary" style="margin-top:16px;">
             ${state.savingExpense ? 'Saving...' : `Add ${esc(target.item)} Expense`}
@@ -1890,8 +2021,7 @@
       const coverBtn = document.getElementById('coverExcessBtn');
       if (!projEl || !state.modalCat) return;
 
-      const enriched = buildEnrichedModel(state.items, state.recent, state.month);
-      const target = enriched.find(c => normKey(c.item) === normKey(state.modalCat));
+      const target = getModalTarget(state.modalCat);
       if (!target) return;
 
       const amt = Number(state.modalAmount) || 0;
@@ -2144,7 +2274,7 @@
     function renderItemsView() {
       const enriched = buildEnrichedModel(state.items, state.recent, state.month);
       syncMissingSavingsMonths(state.month);
-      const { total: totalSavingsPool, breakdown: savingsBreakdown } = getAggregatedSavings(state.month);
+      const savingsPool = getSavingsPoolState(state.month, state.recent);
       const totalDeclared = enriched
         .filter(i => !isSavingsCategory(i.item))
         .reduce((s, i) => s + i.budget, 0);
@@ -2177,8 +2307,8 @@
 
             ${state.month > SAVINGS_START_MONTH ? `
               <div style="margin-top:10px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:12px; color:#cbd5e1;">
-                <span>Savings Pool (since Nov 2026): <strong style="color:#34d399;">${fmt(totalSavingsPool)}</strong></span>
-                <span style="opacity:0.85;">Previous months only · excluded from spendable</span>
+                <span>Savings Pool (since Nov 2026): <strong style="color:${savingsPool.isOver ? '#fb7185' : '#34d399'};">${savingsPool.isOver ? fmt(Math.abs(savingsPool.left)) + ' over' : fmt(savingsPool.left) + ' left'}</strong></span>
+                <span style="opacity:0.85;">${fmt(savingsPool.spent)} spent out of ${fmt(savingsPool.budget)} · rare purchases</span>
               </div>
             ` : ''}
           </section>
@@ -2260,44 +2390,56 @@
                 </article>
               `;
             }).join('')}
-            ${state.month > SAVINGS_START_MONTH ? `
-              <article class="cat-card" style="cursor:default;">
-                <div class="cat-top-line">
-                  <div style="flex:1; background:#10b981;"></div>
-                </div>
-                <div class="cat-header">
-                  <div class="cat-name-wrap">
-                    <span class="cat-dot" style="background:#10b981;"></span>
-                    <h3 class="cat-name">Savings Pool</h3>
+            ${state.month > SAVINGS_START_MONTH ? (() => {
+              const spDenom = Math.max(savingsPool.budget, savingsPool.spent, 1);
+              const spBasePct = Math.min(100, (Math.min(savingsPool.spent, savingsPool.budget) / spDenom) * 100);
+              const spOverAmt = Math.max(0, savingsPool.spent - savingsPool.budget);
+              const spOverPct = Math.min(100 - spBasePct, (spOverAmt / spDenom) * 100);
+              return `
+                <article class="cat-card ${savingsPool.isOver ? 'over-budget' : ''}"
+                         onclick="openExpenseModal('${SAVINGS_POOL_NAME}')">
+                  <div class="cat-top-line">
+                    <div style="flex:1; background:${SAVINGS_POOL_COLOR.hex};"></div>
                   </div>
-                  <div class="cat-right-badges">
-                    <span class="mode-badge mode-gpay">Since Nov 2026</span>
+                  <div class="cat-header">
+                    <div class="cat-name-wrap">
+                      <span class="cat-dot" style="background:${SAVINGS_POOL_COLOR.hex};"></span>
+                      <h3 class="cat-name">${SAVINGS_POOL_NAME}</h3>
+                    </div>
+                    <div class="cat-right-badges">
+                      <span class="mode-badge mode-gpay">Since Nov 2026</span>
+                      <span class="plus-chip">+</span>
+                    </div>
                   </div>
-                </div>
-                <div class="cat-math">
-                  <div class="cat-left-val" style="color:#059669;">
-                    ${fmt(totalSavingsPool)} saved
+                  <div class="cat-math">
+                    <div class="cat-left-val ${savingsPool.isOver ? 'is-over' : ''}">
+                      ${savingsPool.isOver ? `${fmt(Math.abs(savingsPool.left))} over` : `${fmt(savingsPool.left)} left`}
+                    </div>
+                    <div class="cat-spent-of">
+                      <strong>${fmt(savingsPool.spent)}</strong> spent out of <strong>${fmt(savingsPool.budget)}</strong>
+                    </div>
                   </div>
-                  <div class="cat-spent-of">
-                    From previous months · excluded from monthly spendable
+                  <div class="progress-track progress-track-light">
+                    <div class="progress-fill" style="width:${spBasePct}%; background:${SAVINGS_POOL_COLOR.hex};"></div>
+                    ${spOverPct > 0 ? `<div class="progress-fill" style="width:${spOverPct}%; background:var(--danger);"></div>` : ''}
                   </div>
-                </div>
-                ${savingsBreakdown.length > 0 ? `
-                  <div class="borrow-tags">
-                    ${savingsBreakdown.map(b => `
-                      <span class="borrow-tag" style="background:#ecfdf5; color:#065f46; border-color:#a7f3d0;">
-                        <span class="borrow-tag-dot" style="background:#10b981;"></span>
-                        ${esc(b.month)}: ${fmt(b.amount)}
-                      </span>
-                    `).join('')}
-                  </div>
-                ` : `
-                  <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">
-                    Syncing previous months' savings...
-                  </div>
-                `}
-              </article>
-            ` : ''}
+                  ${savingsPool.breakdown.length > 0 ? `
+                    <div class="borrow-tags">
+                      ${savingsPool.breakdown.map(b => `
+                        <span class="borrow-tag" style="background:${SAVINGS_POOL_COLOR.bg}; color:${SAVINGS_POOL_COLOR.text}; border-color:${SAVINGS_POOL_COLOR.border};">
+                          <span class="borrow-tag-dot" style="background:${SAVINGS_POOL_COLOR.hex};"></span>
+                          ${esc(b.month)}: +${fmt(b.saved)}${b.spent > 0 ? ` (-${fmt(b.spent)})` : ''}
+                        </span>
+                      `).join('')}
+                    </div>
+                  ` : `
+                    <div style="font-size:11px; color:var(--text-muted); margin-top:6px;">
+                      Syncing previous months' savings...
+                    </div>
+                  `}
+                </article>
+              `;
+            })() : ''}
           </section>
         </main>
       `;
@@ -2539,6 +2681,132 @@
               }).join('')}
             </div>
           </section>
+
+          <!-- Savings Pool Records (Saved & Purchased History) -->
+          ${state.month > SAVINGS_START_MONTH ? (() => {
+            const spState = getSavingsPoolState(state.month, state.recent);
+            const spOpen = !!state.expandedCats['__savings_pool__'];
+            const spPct = spState.budget > 0 ? Math.min(100, Math.round((spState.spent / spState.budget) * 100)) : (spState.spent > 0 ? 100 : 0);
+            return `
+              <section class="panel">
+                <div class="panel-header">
+                  <div>
+                    <div class="panel-title">Savings Pool Records</div>
+                    <div class="panel-sub">Monthly savings since Nov 2026 &amp; rare purchases</div>
+                  </div>
+                  <span class="mode-badge mode-gpay">${spState.allPurchases.length} purchases</span>
+                </div>
+
+                <div class="drill-item" style="border-bottom:none;">
+                  <button type="button" class="drill-btn" onclick="toggleDashboardCat('__savings_pool__')">
+                    <div class="drill-top">
+                      <div class="drill-left">
+                        <span class="cat-dot" style="background:${SAVINGS_POOL_COLOR.hex};"></span>
+                        <span style="font-size:14px; font-weight:700;">${SAVINGS_POOL_NAME}</span>
+                        <span class="count-pill">${spState.allPurchases.length}</span>
+                      </div>
+                      <div class="drill-right">
+                        <div style="text-align:right;">
+                          <div style="font-size:13px; font-weight:800; color:${spState.isOver ? 'var(--danger)' : 'var(--text)'};">
+                            ${fmt(spState.spent)} <span style="font-weight:500; color:var(--text-muted);">/ ${fmt(spState.budget)}</span>
+                          </div>
+                          <div style="font-size:11px; font-weight:700; color:${spState.isOver ? 'var(--danger)' : 'var(--primary)'};">
+                            ${spState.isOver ? `${fmt(Math.abs(spState.left))} over` : `${fmt(spState.left)} left`}
+                          </div>
+                        </div>
+                        <span class="chevron ${spOpen ? 'open' : ''}">▼</span>
+                      </div>
+                    </div>
+                    <div class="progress-track progress-track-light" style="height:6px; margin-top:8px;">
+                      <div class="progress-fill" style="width:${spPct}%; background:${spState.isOver ? 'var(--danger)' : SAVINGS_POOL_COLOR.hex};"></div>
+                    </div>
+                  </button>
+
+                  ${spOpen ? `
+                    <div class="drill-entries" style="border-left-color:${SAVINGS_POOL_COLOR.hex};">
+                      ${spState.breakdown.length > 0 ? `
+                        <div style="font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">Monthly Savings Accumulated</div>
+                        <div class="borrow-tags" style="margin-bottom:8px;">
+                          ${spState.breakdown.map(b => `
+                            <span class="borrow-tag" style="background:${SAVINGS_POOL_COLOR.bg}; color:${SAVINGS_POOL_COLOR.text}; border-color:${SAVINGS_POOL_COLOR.border};">
+                              <span class="borrow-tag-dot" style="background:${SAVINGS_POOL_COLOR.hex};"></span>
+                              ${esc(b.month)}: +${fmt(b.saved)}${b.spent > 0 ? ` (used ${fmt(b.spent)})` : ''}
+                            </span>
+                          `).join('')}
+                        </div>
+                      ` : ''}
+                      <div style="font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">Purchases from Savings Pool</div>
+                      ${spState.allPurchases.length === 0 ? `
+                        <div style="font-size:12px; color:var(--text-muted); padding:6px 0;">
+                          No purchases recorded from Savings Pool yet.
+                        </div>
+                      ` : spState.allPurchases.map(en => `
+                        <div class="entry-row">
+                          <div style="min-width:0;">
+                            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                              <strong style="font-size:13px;">${fmt(en.amount)}</strong>
+                              <span class="mode-badge ${en.mode === 'Cash' ? 'mode-cash' : 'mode-gpay'}">${esc(en.mode)}</span>
+                              <span style="font-size:11px; color:var(--text-muted); text-transform:capitalize;">by <strong>${esc(en.user)}</strong></span>
+                              <span style="font-size:11px; color:var(--text-soft);">· ${esc(en.time || en.month)}</span>
+                            </div>
+                            ${en.cleanNote ? `<div style="font-size:12px; color:var(--text-muted); margin-top:3px;">${esc(en.cleanNote)}</div>` : ''}
+                          </div>
+                        </div>
+                      `).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+              </section>
+            `;
+          })() : ''}
+
+          <!-- Budget Analyzer (Dec 2026 to Current Month) -->
+          ${(() => {
+            syncMissingSavingsMonths(state.month);
+            const analyzer = buildAnalyzerData(state.month, state.items, state.recent);
+            if (analyzer.months.length === 0) return '';
+            const rangeLabel = analyzer.months.length === 1
+              ? analyzer.months[0]
+              : `${analyzer.months[0]} to ${analyzer.months[analyzer.months.length - 1]}`;
+            return `
+              <section class="panel">
+                <div class="panel-header">
+                  <div>
+                    <div class="panel-title">Budget Analyzer (Next Month Guide)</div>
+                    <div class="panel-sub">Actual spend + borrows across ${esc(rangeLabel)} (${analyzer.months.length} ${analyzer.months.length === 1 ? 'month' : 'months'})</div>
+                  </div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:10px;">
+                  ${analyzer.rows.map(r => {
+                    const needsMore = r.diff > 0;
+                    const canTrim = r.diff < 0;
+                    const diffColor = needsMore ? 'var(--danger)' : (canTrim ? 'var(--primary)' : 'var(--text-muted)');
+                    const diffText = r.diff === 0 ? 'On target' : (needsMore ? `+${fmt(r.diff)} needed` : `-${fmt(Math.abs(r.diff))} spare`);
+                    return `
+                      <div style="border:1px solid var(--border); border-radius:12px; padding:10px 12px; background:var(--surface);">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                          <div style="display:flex; align-items:center; gap:8px;">
+                            <span class="cat-dot" style="background:${r.color.hex};"></span>
+                            <strong style="font-size:13px;">${esc(r.item)}</strong>
+                          </div>
+                          <span style="font-size:11px; font-weight:800; color:${diffColor};">${diffText}</span>
+                        </div>
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:6px; font-size:12px; color:var(--text-muted);">
+                          <span>Current: <strong>${fmt(r.currentBudget)}</strong> → Suggested: <strong style="color:var(--text);">${fmt(r.recommendedBudget)}</strong>/mo</span>
+                          <span>
+                            ${r.totalBorrowedIn > 0 ? `<span style="color:var(--danger);">+${fmt(r.totalBorrowedIn)} borrowed</span>` : ''}
+                            ${r.totalBorrowedIn > 0 && r.totalLentOut > 0 ? ' · ' : ''}
+                            ${r.totalLentOut > 0 ? `<span style="color:var(--primary);">-${fmt(r.totalLentOut)} lent</span>` : ''}
+                            ${r.totalBorrowedIn === 0 && r.totalLentOut === 0 ? 'No borrows/lends' : ''}
+                          </span>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </section>
+            `;
+          })()}
         </main>
       `;
     }
