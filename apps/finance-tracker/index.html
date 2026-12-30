@@ -318,7 +318,7 @@ function vGoals(){
     else if(g.baseNeed===0)prog=`<div class="sub"><span class="ok"><b>Covered by maturing bonds</b> from the day this goal was created (${fd(UTC(bd))}).</span> <button class="ghost" onclick="lockBase('${g.id}')">Re-baseline from today</button></div>`;
     else{
       const nNow=nFor(gap,bAvg,bRate/1200),bT=UTC(bd),bFin=addM(bT,g.baseNeed),nFin=addM(TODAY,nNow),days=Math.round((bFin-nFin)/DAY),hor=Math.max(1,(bFin-bT)/DAY),pp=days/hor*100,cleared=g.baseNeed-nNow,total=Math.min(g.baseNeed,48);
-      let chips='';for(let i=1;i<=total;i++)chips+=`<span class="chip ${i<=cleared?'done':''}" title="Installment ${i} of ${f0(bAvg)}">#${i} · ${fm(addM(bT,i))}</span>`;
+      let chips='';for(let i=1;i<=total;i++)chips+=`<span class="chip ${i>g.baseNeed-cleared?'done':''}" title="Installment ${i} of ${f0(bAvg)}">#${i} · ${fm(addM(bT,i))}</span>`;
       prog=`<div class="sub"><div class="row"><h4 style="margin:0 0 6px">Progress since the goal was created (${fd(bT)})</h4><button class="ghost" onclick="lockBase('${g.id}')">Re-baseline from today</button></div>
       <div class="goal-grid"><div>Then: <b>${g.baseNeed} installments</b> of ${f0(bAvg)} at ${bRate.toFixed(2)}%</div><div>Planned finish: <b>${fm(bFin)}</b></div>
       <div>Now: <b>${nNow} installments</b> left at the same pace</div><div>Projected finish: <b>${fm(nFin)}</b></div></div>

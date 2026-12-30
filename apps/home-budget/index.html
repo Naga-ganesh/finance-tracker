@@ -1155,6 +1155,10 @@
       reportMonth: '',
       reportData: null,
       reportCache: {}, // { [YYYY-MM]: reportPayload }
+      savingsByMonth: (() => {
+        try { return JSON.parse(safeGet('hb_savings_by_month') || '{}') || {}; }
+        catch (_) { return {}; }
+      })(),
       expandedCats: {},
 
       recentFilterCat: 'ALL',
@@ -1304,6 +1308,37 @@
       });
       const base = String(cleanNote || '').trim();
       return (base ? base + ' ' : '') + tags.join(' ');
+    }
+
+    function isSavingsCategory(name) {
+      return normKey(name) === 'savings';
+    }
+
+    function captureMonthSavings(monthKey, rawItems, recentEntries = []) {
+      if (!monthKey || !Array.isArray(rawItems)) return;
+      const enriched = buildEnrichedModel(rawItems, recentEntries, monthKey);
+      const sav = enriched.find(i => isSavingsCategory(i.item));
+      if (!sav) return;
+      state.savingsByMonth[monthKey] = Math.max(0, Math.round(sav.left * 100) / 100);
+      safeSet('hb_savings_by_month', JSON.stringify(state.savingsByMonth));
+    }
+
+    function getAggregatedSavings(currentMonth, currentEnriched) {
+      let total = 0;
+      let currentMonthSavings = 0;
+      const seen = new Set();
+      if (currentMonth && Array.isArray(currentEnriched)) {
+        const sav = currentEnriched.find(i => isSavingsCategory(i.item));
+        if (sav) {
+          currentMonthSavings = Math.max(0, Math.round(sav.left * 100) / 100);
+          total += currentMonthSavings;
+          seen.add(currentMonth);
+        }
+      }
+      Object.entries(state.savingsByMonth || {}).forEach(([m, val]) => {
+        if (!seen.has(m)) total += Math.max(0, Number(val) || 0);
+      });
+      return { total, currentMonthSavings };
     }
 
     // Match an entry's month/date string against a target YYYY-MM month
@@ -1585,6 +1620,7 @@
         if (resolvedMonth) {
           state.reportCache[resolvedMonth] = state.reportData;
           persistReportsCache();
+          captureMonthSavings(resolvedMonth, res.items, res.recent || []);
         }
       } catch (err) {
         showToast(err.message || 'Failed to load report', 'error');
@@ -2052,7 +2088,11 @@
 
     function renderItemsView() {
       const enriched = buildEnrichedModel(state.items, state.recent, state.month);
-      const totalDeclared = enriched.reduce((s, i) => s + i.budget, 0);
+      captureMonthSavings(state.month, state.items, state.recent);
+      const { total: totalSavingsPool, currentMonthSavings } = getAggregatedSavings(state.month, enriched);
+      const totalDeclared = enriched
+        .filter(i => !isSavingsCategory(i.item))
+        .reduce((s, i) => s + i.budget, 0);
       const totalSpent = enriched.reduce((s, i) => s + i.spent, 0);
       const totalLeft = totalDeclared - totalSpent;
       const pctTotal = totalDeclared > 0 ? Math.min(100, Math.round((totalSpent / totalDeclared) * 100)) : 0;
@@ -2079,6 +2119,13 @@
             <div class="progress-track progress-track-dark">
               <div class="progress-fill" style="width:${pctTotal}%; background:${totalLeft < 0 ? '#fb7185' : '#34d399'};"></div>
             </div>
+
+            ${(totalSavingsPool > 0 || currentMonthSavings > 0) ? `
+              <div style="margin-top:10px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:12px; color:#cbd5e1;">
+                <span>Savings Pool (rare purchases): <strong style="color:#34d399;">${fmt(totalSavingsPool)}</strong></span>
+                <span style="opacity:0.85;">This month: ${fmt(currentMonthSavings)} · untouched excluded from spendable</span>
+              </div>
+            ` : ''}
           </section>
 
           <!-- Category Cards -->
