@@ -176,14 +176,75 @@ function bondCard(a,extra){
     ${extra||''}
     <div class="row" style="margin-top:12px"><button class="ghost" onclick="editBondModal('${a.b.isin}','${a.b.dealDate}')">Edit bond</button></div></div>`}
 
-function vOver(){
+function overData(){
   const act=sortBonds(filterBonds(S.B.A.filter(a=>a.active)));
-  $('#match-count').textContent=`(${act.length} bonds matching)`;
   const K=a=>kf(a.b.tds),sum=g=>act.reduce((s,a)=>s+g(a),0);
   const inv=sum(a=>a.cost),face=sum(a=>a.u*a.b.face),yr=sum(a=>a.perYear*K(a)),grossTot=sum(a=>a.gross*K(a)),earnedTot=sum(a=>a.rec*K(a)),ytmTot=sum(a=>a.ytmTotal*K(a));
   const payout=face+grossTot,ret=inv?((payout-inv)/inv*100).toFixed(1):0; // principal comes back at face value, plus every coupon
   const payoutYtm=face+ytmTot,retYtm=inv?((payoutYtm-inv)/inv*100).toFixed(1):0;
   const minStart=act.length?Math.min(...act.map(a=>a.start)):TODAY,maxMat=act.length?Math.max(...act.map(a=>a.mat)):TODAY;
+  return{act,K,inv,face,yr,grossTot,earnedTot,ytmTot,payout,ret,payoutYtm,retYtm,minStart,maxMat};
+}
+function bondRow(a){
+  const K=kf(a.b.tds),T=a.gross*K,e=a.rec*K,Y=a.ytmTotal*K,face=a.u*a.b.face;
+  return{name:a.b.name,isin:a.b.isin,secured:sec(a.b)?'Secured':'Unsecured',dealDate:fd(UTC(a.b.dealDate)),start:fd(a.start),mat:fd(a.mat),
+    crossed:((TODAY-a.start)/DAY/365.25).toFixed(1),pending:((a.mat-TODAY)/DAY/365.25).toFixed(1),u:a.u,face,cost:a.cost,
+    coupon:a.b.coupon,ytm:a.b.ytm,monthly:a.perYear*K/12,earned:e,totalCoupon:T,totalYtm:Y,cbCoupon:face+T,cbYtm:face+Y,
+    pct:T?Math.min(100,Math.round(e/T*100)):0};
+}
+function exportBondsCSV(){
+  const d=overData(),n=v=>Math.round((v||0)*100)/100;
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const lines=[
+    ['Bonds Dashboard Export',ISO(TODAY),S.net?'Net (TDS)':'Gross',S.q?`Filter: ${S.q}`:'All active bonds'].map(q).join(','),
+    ['Metric','Value'].map(q).join(','),
+    ['Total capital invested',n(d.inv)],['Total face value',n(d.face)],['Monthly income',n(d.yr/12)],
+    ['Interest earned so far',n(d.earnedTot)],['Total interest to maturity (coupon)',n(d.grossTot)],['Total interest at YTM',n(d.ytmTot)],
+    ['Cash back at maturity (face + coupons)',n(d.payout)],['Return on cost (face + coupons) %',d.ret],
+    ['Cash back at maturity (face + ytm)',n(d.payoutYtm)],['Return on cost (face + ytm) %',d.retYtm],
+    ['Investment horizon',`${fd(d.minStart)} to ${fd(d.maxMat)}`]
+  ].map(r=>Array.isArray(r)?r.map(q).join(','):r);
+  lines.push('');
+  lines.push(['Bond Name','ISIN','Security','Deal Date','Start','Maturity','Crossed (yrs)','Pending (yrs)','Units','Face Value','Invested','Coupon %','YTM %','Monthly Income','Earned','Total Coupon','Total at YTM','Cash Back (Face + Coupons)','Cash Back (Face + YTM)','Progress %'].map(q).join(','));
+  d.act.forEach(a=>{const r=bondRow(a);
+    lines.push([r.name,r.isin,r.secured,r.dealDate,r.start,r.mat,r.crossed,r.pending,r.u,n(r.face),n(r.cost),r.coupon,r.ytm,n(r.monthly),n(r.earned),n(r.totalCoupon),n(r.totalYtm),n(r.cbCoupon),n(r.cbYtm),r.pct].map(q).join(','));
+  });
+  const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=`bonds-dashboard-${ISO(TODAY)}.csv`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  toast('Bonds Dashboard CSV downloaded');
+}
+function exportBondsPDF(){
+  const d=overData(),mode=S.net?'Net (TDS)':'Gross',flt=S.q?` · Filter: ${esc(S.q)}`:'';
+  const rows=d.act.map(a=>{const r=bondRow(a);
+    return `<tr><td><b>${esc(r.name)}</b><br><span class="mut">${esc(r.isin)} · ${r.secured}</span></td><td>${r.dealDate}<br><span class="mut">${r.mat}</span></td><td>${r.u}</td><td>${f0(r.cost)}</td><td>${f0(r.face)}</td><td>${r.coupon}% / ${r.ytm}%</td><td>${f0(r.monthly)}</td><td>${f0(r.earned)} / ${f0(r.totalCoupon)}</td><td>${f0(r.totalYtm)}</td><td><b>${f0(r.cbCoupon)}</b></td><td><b>${f0(r.cbYtm)}</b></td></tr>`}).join('');
+  const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Bonds Dashboard · ${ISO(TODAY)}</title><style>
+    @page{size:landscape;margin:12mm}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#111;margin:0;padding:16px;font-size:12px}
+    h1{margin:0 0 4px;font-size:18px}.mut{color:#555;font-size:11px}
+    .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 16px}.kpi{border:1px solid #d5ddd9;border-radius:6px;padding:8px 10px;background:#f8fbf9}
+    .kpi span{display:block;font-size:10px;color:#555}.kpi b{font-size:15px;color:#0f5e4d}
+    table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #d5ddd9;padding:6px;text-align:right;vertical-align:top}
+    th{background:#eef5f2;text-align:right;font-weight:600}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+  </style></head><body>
+    <h1>Finance PA · Bonds Dashboard</h1><div class="mut">Exported ${fd(TODAY)} · ${mode} · ${d.act.length} active bonds${flt}</div>
+    <div class="kpis">
+      <div class="kpi"><span>Total capital invested</span><b>${f0(d.inv)}</b></div>
+      <div class="kpi"><span>Total face value</span><b>${f0(d.face)}</b></div>
+      <div class="kpi"><span>Monthly income</span><b>${f0(d.yr/12)}</b></div>
+      <div class="kpi"><span>Interest earned so far</span><b>${f0(d.earnedTot)}</b></div>
+      <div class="kpi"><span>Total interest to maturity (coupon)</span><b>${f0(d.grossTot)}</b><span>At YTM: ${f0(d.ytmTot)}</span></div>
+      <div class="kpi"><span>Cash back at maturity (face + coupons)</span><b>${f0(d.payout)}</b><span>${d.ret>=0?'+':''}${d.ret}% on cost</span></div>
+      <div class="kpi"><span>Cash back at maturity (face + ytm)</span><b>${f0(d.payoutYtm)}</b><span>${d.retYtm>=0?'+':''}${d.retYtm}% on cost</span></div>
+      <div class="kpi"><span>Investment horizon</span><b>${fd(d.minStart)} to ${fd(d.maxMat)}</b></div>
+    </div>
+    <table><thead><tr><th>Bond</th><th>Deal / Maturity</th><th>Units</th><th>Invested</th><th>Face</th><th>Cpn / YTM</th><th>Monthly</th><th>Earned / Coupon</th><th>YTM Int.</th><th>Cash Back (Face + Cpn)</th><th>Cash Back (Face + YTM)</th></tr></thead><tbody>${rows}</tbody></table>
+  </body></html>`;
+  const w=window.open('','_blank');
+  if(!w){toast('Allow popups to export PDF');return}
+  w.document.open();w.document.write(html);w.document.close();w.focus();setTimeout(()=>w.print(),250);
+}
+function vOver(){
+  const{act,K,inv,face,yr,grossTot,earnedTot,ytmTot,payout,ret,payoutYtm,retYtm,minStart,maxMat}=overData();
+  $('#match-count').textContent=`(${act.length} bonds matching)`;
   let chart;
   if(S.chartType==='bar'){
     const mx=Math.max(1,...act.map(a=>a.gross*K(a)));
@@ -192,7 +253,7 @@ function vOver(){
     const T=inv||1;let off=25;
     chart=`<div class="chart-container"><h4>Capital invested, by bond (click a slice to filter its issuer)</h4><svg viewBox="0 0 42 42" width="160" height="160" style="margin:10px auto;display:block"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--rule)" stroke-width="7"/>${act.map(a=>{const p=a.cost/T*100,c=`<circle class="donut-slice" data-q="${esc(issuer(a.b.name))}" onclick="setQ(this.dataset.q)" cx="21" cy="21" r="15.9155" fill="none" stroke="${bondColor(a.b.name)}" stroke-width="7" stroke-dasharray="${p} ${100-p}" stroke-dashoffset="${off}"><title>${esc(a.b.name)}: ${f0(a.cost)}</title></circle>`;off-=p;return c}).join('')}<text x="21" y="22" text-anchor="middle" font-size="4" font-weight="700" fill="var(--tx)">${f0(inv)}</text></svg></div>`;
   }
-  $('#view').innerHTML=`<div class="kpi-container">
+  $('#view').innerHTML=`<div class="row" style="justify-content:flex-end;margin-bottom:8px"><button class="ghost" onclick="exportBondsCSV()">Export CSV</button><button class="ghost" onclick="exportBondsPDF()">Export PDF</button></div><div class="kpi-container">
     <div class="kpi-box"><span>Total capital invested</span><b>${f0(inv)}</b></div>
     <div class="kpi-box"><span>Total face value</span><b>${f0(face)}</b></div>
     <div class="kpi-box"><span>Monthly income</span><b>${f0(yr/12)}</b></div>
@@ -223,7 +284,7 @@ function vInt(){
   const keep=filterBonds(S.B.A).map(a=>a.b.isin),X=S.B.pays.filter(p=>keep.includes(p.isin)&&ISO(p.d).slice(0,7)===S.mo),byDay={};
   X.forEach(p=>(byDay[ISO(p.d)]=byDay[ISO(p.d)]||[]).push(p));
   const gross=X.reduce((s,p)=>s+p.amt,0),tds=X.reduce((s,p)=>s+p.amt*p.tds/100,0);
-  $('#view').innerHTML=`<div class="kpi-container"><div class="kpi-box"><span>Monthly total payouts</span><b>${f2(S.net?gross-tds:gross)}</b></div><div class="kpi-box"><span>Gross payout</span><b>${f2(gross)}</b></div><div class="kpi-box"><span>TDS deducted</span><b>${f2(tds)}</b></div></div>
+  $('#view').innerHTML=`<div class="row" style="justify-content:flex-end;margin-bottom:8px"><button class="ghost" onclick="exportBondsCSV()">Export CSV</button><button class="ghost" onclick="exportBondsPDF()">Export PDF</button></div><div class="kpi-container"><div class="kpi-box"><span>Monthly total payouts</span><b>${f2(S.net?gross-tds:gross)}</b></div><div class="kpi-box"><span>Gross payout</span><b>${f2(gross)}</b></div><div class="kpi-box"><span>TDS deducted</span><b>${f2(tds)}</b></div></div>
   <div class="row" style="margin:16px 0"><button class="ghost" onclick="mo(-1)">‹ Previous month</button><b>${lab(S.mo)}</b><button class="ghost" onclick="mo(1)">Next month ›</button></div>`+
   (Object.keys(byDay).length?Object.keys(byDay).sort().map(d=>{const L=byDay[d];
     return `<div class="date-group"><div class="date-header"><span>${fd(UTC(d))}</span><span>${f2(L.reduce((s,p)=>s+p.amt*kf(p.tds),0))}</span></div><div style="padding:10px 16px">${L.map(p=>`<div class="row" style="padding:6px 0"><span>${esc(p.name)} (${p.isin})</span><b class="${p.rec?'ok':''}">${f2(p.amt*kf(p.tds))} ${p.rec?'Received':'Projected'}</b></div>`).join('')}</div></div>`}).join(''):'<p class="mut">No interest payments in this month.</p>');
@@ -241,7 +302,7 @@ function vRoadmap(){
     sched.push({mk,year:now.getUTCFullYear(),contrib:+S.customMonthlyInv,lump,add,int,end:cap})}
   const ty=sched.length?sched[sched.length-1].year:new Date().getFullYear(),Y={};
   sched.forEach(s=>{const y=Y[s.year]=Y[s.year]||{year:s.year,add:0,int:0,end:0};y.add+=s.add;y.int+=s.int;y.end=s.end});
-  $('#view').innerHTML=`<div class="kpi-container"><div class="kpi-box"><span>Total capital invested</span><b>${f0(totalInv)}</b></div><div class="kpi-box"><span>Current monthly received</span><b>${f0(mInc)}</b></div><div class="kpi-box"><span>Current annual received</span><b>${f0(mInc*12)}</b></div>
+  $('#view').innerHTML=`<div class="row" style="justify-content:flex-end;margin-bottom:8px"><button class="ghost" onclick="exportBondsCSV()">Export CSV</button><button class="ghost" onclick="exportBondsPDF()">Export PDF</button></div><div class="kpi-container"><div class="kpi-box"><span>Total capital invested</span><b>${f0(totalInv)}</b></div><div class="kpi-box"><span>Current monthly received</span><b>${f0(mInc)}</b></div><div class="kpi-box"><span>Current annual received</span><b>${f0(mInc*12)}</b></div>
   <div class="kpi-box"><span>Historical avg monthly invest</span><b>${f0(avgMonthly)}</b></div><div class="kpi-box"><span>Portfolio weighted YTM</span><b>${wy.toFixed(2)}%</b></div><div class="kpi-box"><span>Estimated horizon</span><b>${(n/12).toFixed(1)} years (${ty})</b></div></div>
   <div class="kpi-box" style="margin-top:16px"><div class="row"><h3>Financial freedom and contribution simulator</h3><div class="row"><label class="mut">Scenario:</label>
   <select onchange="switchScenario(this.value)"><option value="Default">Default strategy</option>${Object.keys(S.scenarios).map(k=>`<option value="${esc(k)}" ${S.currentScenario===k?'selected':''}>${esc(k)}</option>`).join('')}</select><button class="ghost" onclick="saveScenarioPrompt()">Save scenario</button></div></div>
@@ -354,7 +415,7 @@ function vGoals(){
   else if(tReq>cap*.8){oc='warn';om='Tight: all goals together use most of your average.'}
   else{oc='ok';om='Safe: all goals together fit within your average.'}
   const maxY=goals.length?Math.max(...goals.map(g=>g.year)):0,win=E.items.filter(x=>x.y<=maxY),cbAll=win.reduce((s,x)=>s+x.cb,0),cbYtmAll=win.reduce((s,x)=>s+x.cbYtm,0),recAll=win.reduce((s,x)=>s+x.recv,0);
-  $('#view').innerHTML=`<div class="kpi-container">
+  $('#view').innerHTML=`<div class="row" style="justify-content:flex-end;margin-bottom:8px"><button class="ghost" onclick="exportBondsCSV()">Export CSV</button><button class="ghost" onclick="exportBondsPDF()">Export PDF</button></div><div class="kpi-container">
     <div class="kpi-box"><span>Total goal amount</span><b>${f0(tAmt)}</b></div>
     <div class="kpi-box"><span>Cash back at maturity (face + coupons)</span><b style="color:var(--ok)">${f0(cbAll)}</b><span>${goals.length?`Bonds maturing by Dec ${maxY} · incl. ${f0(recAll)} already received`:'Add a goal to see this'}</span></div>
     <div class="kpi-box"><span>Cash back at maturity (face + ytm)</span><b style="color:var(--ok)">${f0(cbYtmAll)}</b><span>${goals.length?`Bonds maturing by Dec ${maxY}`:'Add a goal to see this'}</span></div>
